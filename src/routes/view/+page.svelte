@@ -5,15 +5,19 @@
   import type { Project } from '$lib/models/types';
   import { loadProject } from '$lib/stores/project';
   import { publishedLoft } from '$lib/loft/published';
+  import type { WalkStart } from '$lib/loft/walk';
   import PlanSheet from '$lib/loft/PlanSheet.svelte';
 
   let project = $state.raw<Project | null>(null);
-  let Viewer = $state<Component<{ presentation?: boolean }> | null>(null);
+  let Viewer = $state<Component<{ presentation?: boolean; startAt?: WalkStart }> | null>(null);
+  let startAt = $state<WalkStart>();
   let tab = $state<'model' | 'plan'>('model');
   let loadError = $state('');
   let viewerError = $state('');
   onMount(() => {
     const request = new AbortController();
+    const room = new URLSearchParams(location.search).get('room');
+    if (room === 'hall' || room === 'bath') startAt = room;
     document.documentElement.lang = 'ru';
     const loadViewer = import('$lib/components/viewer3d/ThreeViewer.svelte').then(m => {
       if (!request.signal.aborted) Viewer = m.default;
@@ -41,7 +45,7 @@
     {:else}
       <div class="stage-info"><span class="line"></span>Первый этаж<span class="dot">·</span>Размеры предварительные</div>
       {#if viewerError}<div class="wait" role="alert">{viewerError}</div>
-      {:else if Viewer}<Viewer presentation={true}/>{:else}<div class="wait" role="status">Строим 3D-модель…</div>{/if}
+      {:else if Viewer}<Viewer presentation={true} {startAt}/>{:else}<div class="wait" role="status">Строим 3D-модель…</div>{/if}
     {/if}
   </div>
 </main>

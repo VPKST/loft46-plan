@@ -40,15 +40,15 @@
       <button style:grid-area={dir.area} aria-label={dir.name} title={dir.name}
         onpointerdown={e => press(e, dir.key)} onpointerup={() => move(dir.key, false)}
         onlostpointercapture={() => move(dir.key, false)} onpointercancel={() => move(dir.key, false)}
-        onkeydown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); move(dir.key, true); } }}
+        onkeydown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) move(dir.key, true); } }}
         onkeyup={e => { if (e.key === ' ' || e.key === 'Enter') move(dir.key, false); }}
         onblur={() => move(dir.key, false)}>{dir.glyph}</button>
     {/each}
   </div>
 {/if}
 <p class="gesture">
-  <span class="mouse">{walking ? 'Стрелки — шаги · Потяните мышью, чтобы осмотреться · Esc — обзор' : 'Потяните, чтобы повернуть · Колесо — масштаб'}</span>
-  <span class="touch">{walking ? 'Стрелки — шаги · Проведите пальцем, чтобы осмотреться' : 'Один палец — вращение · Два пальца — масштаб'}</span>
+  <span class="mouse">{walking ? 'WASD или стрелки — идти · Shift — быстрее · Потяните мышью для поворота · Esc — обзор' : 'Потяните, чтобы повернуть · Колесо — масштаб'}</span>
+  <span class="touch">{walking ? 'Удерживайте стрелку, чтобы идти · Проведите пальцем для поворота' : 'Один палец — вращение · Два пальца — масштаб'}</span>
 </p>
 
 <style>

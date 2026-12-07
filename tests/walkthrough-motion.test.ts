@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Euler, PerspectiveCamera } from 'three';
 import { WalkthroughMotion, type WalkthroughSettings } from '../src/lib/utils/walkthroughMotion';
 
-const settings: WalkthroughSettings = { moveSpeed: 800, sprintSpeed: 1600, eyeHeight: 160, floorElevation: 425.5 };
+const settings: WalkthroughSettings = { moveSpeed: 80, sprintSpeed: 160, eyeHeight: 160, floorElevation: 425.5 };
 function run(hz: number, keys: string[], coast = false) {
   const motion = new WalkthroughMotion(), camera = new PerspectiveCamera();
   keys.forEach(key => motion.setKey(key, true));
@@ -25,6 +25,24 @@ describe('walkthrough cadence', () => {
     expect(motion.active).toBe(false);
     motion.setKey('ArrowDown', false);
     expect(motion.active).toBe(true);
+  });
+
+  it('walks with WASD in the presentation at the same speed as the arrow keys', () => {
+    for (const rate of [10, 60]) {
+      const motion = new WalkthroughMotion(true), camera = new PerspectiveCamera();
+      motion.setKey('KeyW', true); motion.startClock(0);
+      const walking = { ...settings, moveSpeed: 175, sprintSpeed: 300 };
+      for (let frame = 1; frame <= 2 * rate; frame++) {
+        if (frame === rate) motion.setKey('ArrowUp', true);
+        if (frame === rate + 1) motion.setKey('KeyW', false);
+        motion.advance(frame * 1000 / rate, camera, walking);
+      }
+      expect(-camera.position.z).toBeCloseTo(332.5, 3);
+      expect(camera.rotation.x).toBeCloseTo(0);
+      motion.setKey('ShiftLeft', true);
+      for (let frame = 1; frame <= rate; frame++) motion.advance(2000 + frame * 1000 / rate, camera, walking);
+      expect(-camera.position.z).toBeCloseTo(620.001, 2);
+    }
   });
 
   it('finishes coasting within two seconds while preserving the full straight-line travel', () => {

@@ -39,7 +39,7 @@ export interface SwingLeaf { hinge: Point; width: number; pose: { x: number; z: 
 /** Hinged wooden leaves across the opening chord `left`→`right`, ajar toward the face
  * `doorOpeningSide` picks. A single door has one leaf on the saved hinge; a double door
  * two half-width leaves hinged at opposite jambs, matching the plan symbol's arcs. */
-export function swingLeaves(left: Point, right: Point, door: Pick<Door, 'type' | 'swingDirection' | 'flipSide'>): SwingLeaf[] {
+export function swingLeaves(left: Point, right: Point, door: Pick<Door, 'type' | 'swingDirection' | 'flipSide'>, openAngle?: number): SwingLeaf[] {
   const flipSide = doorOpeningSide(door) === -1;
   const mid = { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 };
   // A 'right' swing puts the hinge at the leaf's start; 'left' puts it at the end.
@@ -48,7 +48,7 @@ export function swingLeaves(left: Point, right: Point, door: Pick<Door, 'type' |
     : [[left, right, door.swingDirection]];
   return spans.map(([start, end, swingDirection]) => {
     const width = Math.hypot(end.x - start.x, end.y - start.y);
-    const pose = doorPanelPose({ start, end } as Wall, { width, position: 0.5, swingDirection, flipSide } as Door);
+    const pose = doorPanelPose({ start, end } as Wall, { width, position: 0.5, swingDirection, flipSide } as Door, openAngle);
     return { hinge: swingDirection === 'left' ? end : start, width, pose };
   });
 }

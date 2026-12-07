@@ -59,11 +59,11 @@
   import { pickedElement, roomPickId, type PickTag } from '$lib/utils/viewerPicking';
 
   import CameraControls from '$lib/loft/CameraControls.svelte';
-  import { walkingWalls, walkWithinWalls, doorwayCenter } from '$lib/loft/walk';
+  import { walkingWalls, walkWithinWalls, stepFromPad, doorwayCenter, bathroomView, walkDoorAngle, type WalkStart } from '$lib/loft/walk';
   let barriers: ReturnType<typeof walkingWalls> = [];
   import { cutawayFloor } from '$lib/loft/cutaway';
 
-  let { presentation = false }: { presentation?: boolean } = $props();
+  let { presentation = false, startAt }: { presentation?: boolean; startAt?: WalkStart } = $props();
   let section = $state(true);
   let container: HTMLDivElement;
   let renderer: THREE.WebGLRenderer;
@@ -135,7 +135,7 @@
   // Walkthrough mode
   let walkthroughMode = $state(false);
   let walkthroughMouseUnavailable = $state(false);
-  const walkthroughMotion = new WalkthroughMotion();
+  let walkthroughMotion = new WalkthroughMotion();
   let moveSpeed = $state(800);
   let sprintSpeed = $state(1600);
   let eyeHeight = $state(160); // cm
@@ -695,6 +695,8 @@
     controls.enabled = true;
     walkthroughMotion.reset();
     if (presentation && currentFloor) {
+      camera.fov = 50;
+      camera.updateProjectionMatrix();
       rebuildScene(true);
       autoCenterCamera();
     }
@@ -726,22 +728,53 @@
     if (event.code === 'Escape') { exitWalkthroughMode(); return; }
     if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey
       || isWalkthroughField(event.target)) return;
-    if (walkthroughMotion.setKey(event.code, true, event.repeat)) {
-      event.preventDefault();
-      wakeWalkthrough();
-    }
+    if (setWalkKey(event.code, true, event.repeat)) event.preventDefault();
   }
 
   function onKeyUp(event: KeyboardEvent) {
-    walkthroughMotion.setKey(event.code, false);
-    wakeWalkthrough();
+    if (walkthroughMode) setWalkKey(event.code, false);
   }
 
-  function wakeWalkthrough() {
-    if (walkthroughMode && walkthroughMotion.active) {
-      walkthroughMotion.startClock(performance.now());
+  function setWalkKey(code: string, down: boolean, repeat = false) {
+    const now = performance.now();
+    // Account for the previous input until the event itself. A quick touch
+    // can start and finish between two rendered frames.
+    if (walkthroughMotion.active) {
+      advanceWalkingCamera(now);
+      markSceneDirty();
+    }
+    if (!walkthroughMotion.setKey(code, down, repeat)) return false;
+    if (walkthroughMotion.active) {
+      walkthroughMotion.startClock(now);
       requestRender();
     }
+    return true;
+  }
+
+  function advanceWalkingCamera(now: number) {
+    const previous = presentation && walkthroughMotion.active ? { x: camera.position.x, y: camera.position.z } : null;
+    walkthroughMotion.advance(now, camera, {
+      moveSpeed: presentation ? 175 : moveSpeed / 10,
+      sprintSpeed: presentation ? 300 : sprintSpeed / 10,
+      eyeHeight, floorElevation: activeFloorElevation,
+    });
+    if (previous) {
+      const allowed = walkWithinWalls(previous, { x: camera.position.x, y: camera.position.z }, barriers);
+      camera.position.x = allowed.x;
+      camera.position.z = allowed.y;
+    }
+  }
+
+  function onPadDirection(key: string, down: boolean) {
+    if (down) {
+      const { x, z } = camera.position;
+      const yaw = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ').y;
+      const next = stepFromPad({ x, y: z }, yaw, key, barriers);
+      camera.position.x = next.x;
+      camera.position.z = next.y;
+      markSceneDirty();
+    }
+    setWalkKey(key, down);
   }
 
   function resetWalkthroughInput() {
@@ -1172,7 +1205,7 @@
 
   function autoCenterCamera() {
     orbitGlide = null;
-    const options = presentation ? { direction: new THREE.Vector3(-0.45, 1.46, 1.8), verticalInset: 0.04 } : undefined;
+    const options = presentation ? { direction: new THREE.Vector3(-0.52, 1.52, -1.65), verticalInset: 0.04 } : undefined;
     frameScene(camera, new THREE.Box3().setFromObject(wallGroup), controls.target, options);
     controls.update();
   }
@@ -1726,7 +1759,7 @@
           wallGroup.add(group);
         }
       } else {
-        // Wooden door leaves, slightly ajar (15°), opening toward the face the plan symbol
+        // Wooden doors open toward the face the plan symbol
         // draws. A single door has one leaf on the saved hinge; a double door has two
         // half-width leaves hinged at opposite jambs that part in the middle.
         const panelMat = new THREE.MeshStandardMaterial({ color: leafColor, roughness: 0.5 });
@@ -1738,7 +1771,7 @@
         const leafStyle = door.leafStyle ?? 'slab';
         const handleMat = new THREE.MeshStandardMaterial({ color: 0xc0c0c0, metalness: 0.8, roughness: 0.2 });
         const gap = door.type === 'double' ? 1 : 2;
-        for (const { width: leafW, pose } of swingLeaves(left, right, door)) {
+        for (const { width: leafW, pose } of swingLeaves(left, right, door, presentation ? walkDoorAngle : undefined)) {
           if (leafW <= gap + 2) continue;
           const handleY = Math.min(100, doorHeight * 0.5);
           const panelMesh = buildDoorLeaf(leafW - gap, doorHeight - 4, leafStyle, panelMat, recessMat, leafGlassMat, handleY - (doorHeight / 2 - 2));
@@ -2235,7 +2268,7 @@
     }
   }
 
-  function enterWalkthroughMode() {
+  function enterWalkthroughMode(start?: WalkStart) {
     orbitGlide = null;
     cancelAIRender();
     cameraPlacementMode = false;
@@ -2243,10 +2276,13 @@
     furniturePlacementMode = false;
     removeGhostPreview();
     walkthroughMode = true;
-    walkthroughMotion.reset();
+    walkthroughMotion = new WalkthroughMotion(presentation);
     walkthroughMouseUnavailable = false;
     controls.enabled = false;
     if (presentation && currentFloor) {
+      const portrait = camera.aspect < 1;
+      camera.fov = start === 'bath' ? (portrait ? 90 : 78) : (portrait ? 74 : 67);
+      camera.updateProjectionMatrix();
       barriers = walkingWalls(currentFloor);
       rebuildScene(true);
     }
@@ -2287,11 +2323,20 @@
 
       const entry = presentation && doorwayCenter(currentFloor, 'to-hall');
       const kitchen = presentation && doorwayCenter(currentFloor, 'to-kitchen');
-      if (entry && kitchen) {
-        const direction = new THREE.Vector2(kitchen.x - entry.x, kitchen.z - entry.z).normalize();
+      const bathroom = start === 'bath' && bathroomView(currentFloor);
+      if (bathroom) {
         setFloorCameraPose(camera, activeFloorElevation,
-          { x: entry.x + direction.x * 58, y: eyeHeight, z: entry.z + direction.y * 58 },
-          { x: kitchen.x, y: eyeHeight - 23, z: kitchen.z + 75 });
+          { ...bathroom.position, y: eyeHeight }, { ...bathroom.target, y: eyeHeight - 40 });
+      } else if (entry && kitchen) {
+        const direction = new THREE.Vector2(kitchen.x - entry.x, kitchen.z - entry.z).normalize();
+        const entryWidth = currentFloor.doors.find(door => door.id === 'to-hall')?.width ?? 85;
+        const distanceFromDoor = entryWidth + 56;
+        const trees = currentFloor.furniture.find(item => item.id === 'tree-mural')?.position;
+        const arches = currentFloor.furniture.find(item => item.id === 'accent-mural')?.position;
+        const target = trees && arches ? { x: (trees.x + arches.x) / 2, z: (trees.y + arches.y) / 2 } : kitchen;
+        setFloorCameraPose(camera, activeFloorElevation,
+          { x: entry.x + direction.x * distanceFromDoor, y: eyeHeight, z: entry.z + direction.y * distanceFromDoor },
+          { x: target.x, y: eyeHeight - 18, z: target.z });
       } else {
         setFloorCameraPose(camera, activeFloorElevation, startPos, { ...startPos, z: startPos.z - 100 });
       }
@@ -2355,13 +2400,7 @@
     if (walkthroughMode) {
       lastOrbitFrame = undefined;
       const moving = walkthroughMotion.active;
-      const previous = presentation && moving ? { x: camera.position.x, y: camera.position.z } : null;
-      walkthroughMotion.advance(timestamp, camera, { moveSpeed, sprintSpeed, eyeHeight, floorElevation: activeFloorElevation });
-      if (previous) {
-        const allowed = walkWithinWalls(previous, { x: camera.position.x, y: camera.position.z }, barriers);
-        camera.position.x = allowed.x;
-        camera.position.z = allowed.y;
-      }
+      advanceWalkingCamera(performance.now());
       if (sceneDirty || moving) {
         sceneDirty = false;
         renderer.render(scene, camera);
@@ -2449,13 +2488,20 @@
     const resizeObs = new ResizeObserver(onResize);
     resizeObs.observe(container);
 
+    let initialWalk = presentation ? startAt : undefined;
     const unsub = activeFloor.subscribe((f) => {
       if (currentFloor?.id !== f?.id) {
         closeCamera();
         if (walkthroughMode) exitWalkthroughMode();
       }
       currentFloor = f;
-      if (f) rebuildScene();
+      if (f) {
+        rebuildScene();
+        if (initialWalk) {
+          enterWalkthroughMode(initialWalk);
+          initialWalk = undefined;
+        }
+      }
     });
     // Room area labels are textures and must refresh when display units change.
     const stopSettings = projectSettings.subscribe((settings) => {
@@ -2513,7 +2559,7 @@
       <CameraControls walking={walkthroughMode} {section} toggleWalk={toggleWalkthroughMode}
         toggleSection={() => { section = !section; rebuildScene(true); }}
         zoom={zoomPresentation} reset={autoCenterCamera}
-        move={(key, down) => { walkthroughMotion.setKey(key, down); wakeWalkthrough(); }} />
+        move={onPadDirection} />
     {/if}
   {:else}<!-- Every control below needs the renderer. -->
   {#if editReady}<EditOverlay bind:this={editOverlay} viewer={editViewer} mode={editOverlayMode} />{/if}

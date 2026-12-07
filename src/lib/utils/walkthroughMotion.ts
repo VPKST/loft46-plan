@@ -19,11 +19,22 @@ export class WalkthroughMotion {
   private forwardVelocity = 0;
   private rotation = new Euler(0, 0, 0, 'YXZ');
 
+  constructor(private readonly wasdMoves = false) {}
+
+  private get directions() {
+    const held = (key: string, alternate?: string) =>
+      Number(this.held.has(key) || (this.wasdMoves && alternate !== undefined && this.held.has(alternate)));
+    return {
+      right: held('ArrowRight', 'KeyD') - held('ArrowLeft', 'KeyA'),
+      forward: held('ArrowUp', 'KeyW') - held('ArrowDown', 'KeyS'),
+      yawSpeed: this.wasdMoves ? 0 : (held('KeyA') - held('KeyD')) * 2,
+      pitchSpeed: this.wasdMoves ? 0 : (held('KeyW') - held('KeyS')) * 2,
+    };
+  }
+
   get active() {
-    const held = (code: string) => Number(this.held.has(code));
-    return Boolean(this.rightVelocity || this.forwardVelocity
-      || held('ArrowRight') !== held('ArrowLeft') || held('ArrowUp') !== held('ArrowDown')
-      || held('KeyA') !== held('KeyD') || held('KeyW') !== held('KeyS'));
+    const { right, forward, yawSpeed, pitchSpeed } = this.directions;
+    return Boolean(this.rightVelocity || this.forwardVelocity || right || forward || yawSpeed || pitchSpeed);
   }
 
   /** Wake from the input event's clock, without counting the preceding idle time. */
@@ -67,21 +78,16 @@ export class WalkthroughMotion {
     // separately discard all held input, momentum and elapsed background time.
     const delta = Math.min((timestamp - this.previous) / 1000, 0.25);
     this.previous = timestamp;
-    const held = (code: string) => Number(this.held.has(code));
     const speed = this.held.has('ShiftLeft') || this.held.has('ShiftRight')
       ? settings.sprintSpeed : settings.moveSpeed;
-    const right = held('ArrowRight') - held('ArrowLeft');
-    const forward = held('ArrowUp') - held('ArrowDown');
+    const { right, forward, yawSpeed, pitchSpeed } = this.directions;
     const length = Math.hypot(right, forward) || 1;
-    const yawSpeed = (held('KeyA') - held('KeyD')) * 2;
-    const pitchSpeed = (held('KeyW') - held('KeyS')) * 2;
     if (!right && !forward && !yawSpeed && !pitchSpeed && !this.rightVelocity && !this.forwardVelocity) return;
 
-    // Preserve the old slider's acceleration/drag balance (800 gives 80 cm/s
-    // once settled). Integrate dv/dt = acceleration - 10v analytically, so
-    // acceleration, coasting and sprint changes do not depend on frame cadence.
-    const targetRight = right / length * speed / 10;
-    const targetForward = forward / length * speed / 10;
+    // Speeds are in centimetres per second. Integrate acceleration and
+    // deceleration analytically so movement is independent of frame cadence.
+    const targetRight = right / length * speed;
+    const targetForward = forward / length * speed;
     // Short substeps also keep simultaneous turning/movement consistent. They
     // update only the camera pose; the scene is still drawn once per RAF.
     const steps = Math.max(1, Math.ceil(delta * 120 - 1e-8));
