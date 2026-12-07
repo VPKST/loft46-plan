@@ -1,4 +1,5 @@
 import adapter from '@sveltejs/adapter-node';
+import { loftSite } from './tooling/loft-site.ts';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
@@ -20,6 +21,6 @@ export default defineConfig({
       },
     },
     renderLabAsset(), catalogAssets(), tailwindcss(),
-    sveltekit({ adapter: adapter(), alias: { $lib: 'src/lib' } }),
+    sveltekit({ adapter: process.env.LOFT_STATIC === '1' ? loftSite : adapter(), paths: { base: (process.env.LOFT_BASE_PATH ?? '') as '' | `/${string}` }, prerender: { crawl: false }, alias: { $lib: 'src/lib' } }),
   ]
 });

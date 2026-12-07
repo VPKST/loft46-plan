@@ -25,6 +25,7 @@
   import { assembleFloorStack, stackedFloorMaterial, stackedFloorOccludes, type StackedFloorsStyle } from '$lib/utils/floorStack';
   import { setFloorCameraPose } from '$lib/utils/floorCamera';
   import { orbitMouseButtons } from '$lib/utils/orbitMouseButtons';
+  import { ceilingHeightAt } from '$lib/utils/ceilingPlane';
   import { frameScene } from '$lib/utils/frameScene';
   import { updateOrbitDamping } from '$lib/utils/orbitDamping';
   import { portableRenderSceneJSON } from '$lib/utils/portableRenderScene';
@@ -57,6 +58,13 @@
   import EditOverlay, { type EditOverlayMode, type EditViewer } from './EditOverlay.svelte';
   import { pickedElement, roomPickId, type PickTag } from '$lib/utils/viewerPicking';
 
+  import CameraControls from '$lib/loft/CameraControls.svelte';
+  import { walkingWalls, walkWithinWalls, doorwayCenter } from '$lib/loft/walk';
+  let barriers: ReturnType<typeof walkingWalls> = [];
+  import { cutawayFloor } from '$lib/loft/cutaway';
+
+  let { presentation = false }: { presentation?: boolean } = $props();
+  let section = $state(true);
   let container: HTMLDivElement;
   let renderer: THREE.WebGLRenderer;
   let scene: THREE.Scene;
@@ -686,6 +694,10 @@
     walkthroughMode = false;
     controls.enabled = true;
     walkthroughMotion.reset();
+    if (presentation && currentFloor) {
+      rebuildScene(true);
+      autoCenterCamera();
+    }
     markSceneDirty();
 
     if (typeof document !== 'undefined' && document.pointerLockElement) {
@@ -835,7 +847,7 @@
       return false;
     }
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(presentation ? Math.min(window.devicePixelRatio, 2) : window.devicePixelRatio);
     // three.js keeps the scene for a restored context (a mobile GPU reset, say); it only needs a frame.
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', markSceneDirty);
@@ -850,6 +862,10 @@
     controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
+    if (presentation) {
+      attachWalkLook(renderer.domElement);
+      controls.minPolarAngle = 0.06;
+    }
     controls.target.set(0, 100, 0);
     controls.maxPolarAngle = Math.PI / 2.05;
     // A pinch can dolly by an infinite factor; at radius 0 every later pinch would scale nothing.
@@ -1071,6 +1087,18 @@
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
+    if (presentation) {
+      scene.background = new THREE.Color(0xe9ede6);
+      siteFloor.visible = false;
+      sceneGround.position.y = -10;
+      groundMat.map = null;
+      groundTex.dispose();
+      groundMat.color.set(0xdbe1d5);
+      hemiLight.color.set(0xfffcf4);
+      hemiLight.groundColor.set(0xb7c7b9);
+      hemiLight.intensity = 0.95;
+      sunLight.intensity = 1.65;
+    }
     wallGroup = new THREE.Group();
     scene.add(wallGroup);
     return true;
@@ -1144,7 +1172,8 @@
 
   function autoCenterCamera() {
     orbitGlide = null;
-    frameScene(camera, new THREE.Box3().setFromObject(wallGroup), controls.target);
+    const options = presentation ? { direction: new THREE.Vector3(-0.45, 1.46, 1.8), verticalInset: 0.04 } : undefined;
+    frameScene(camera, new THREE.Box3().setFromObject(wallGroup), controls.target, options);
     controls.update();
   }
 
@@ -1417,7 +1446,7 @@
 
       // Curved wall handling
       if (wall.curvePoint) {
-        const t = Math.max(wall.thickness, WALL_THICKNESS);
+        const t = (wall.thickness || WALL_THICKNESS);
         const materials = [
           exteriorMat, exteriorMat,
           interiorMat, interiorMat,
@@ -1459,7 +1488,7 @@
         const len = Math.hypot(dx, dy);
         if (len < 1) continue;
 
-        const t = Math.max(wall.thickness, WALL_THICKNESS);
+        const t = (wall.thickness || WALL_THICKNESS);
         const angle = Math.atan2(dy, dx);
         const cx = (wall.start.x + wall.end.x) / 2;
         const cy = (wall.start.y + wall.end.y) / 2;
@@ -1525,7 +1554,7 @@
       const t = door.position;
       const px = (left.x + right.x) / 2, py = (left.y + right.y) / 2;
       const angle = Math.atan2(right.y - left.y, right.x - left.x);
-      const wt = Math.max(wall.thickness, WALL_THICKNESS);
+      const wt = (wall.thickness || WALL_THICKNESS);
 
       const glazed = isGlazedDoor(door.type);
       const frameMat = new THREE.MeshStandardMaterial(glazed
@@ -1741,7 +1770,7 @@
       if (!opening || opening.top - opening.bottom <= 4 || opening.right - opening.left <= 4) continue;
       const win = { ...sourceWindow, width: opening.right - opening.left, position: (opening.left + opening.right) / 2 / length, sillHeight: opening.bottom };
       const t = win.position;
-      const wt = Math.max(wall.thickness, WALL_THICKNESS);
+      const wt = (wall.thickness || WALL_THICKNESS);
       const effectiveWinH = opening.top - opening.bottom;
       const winCY = win.sillHeight + effectiveWinH / 2;
 
@@ -1789,6 +1818,7 @@
     // Resolve labels and materials from this floor, including after a 3D floor switch.
     const rooms = resolveRoomGeometry(floor);
     const holes = roomHoles(rooms.map(r => r.polygon));
+    const slope = ceilingHeightAt(floor);
     const statedAreas = statedRoomAreas(rooms, floor.walls, get(projectSettings).wallMeasureMode).map(room => room.area);
     for (let ri = 0; ri < rooms.length; ri++) {
       const { room, polygon: poly } = rooms[ri];
@@ -1849,7 +1879,7 @@
         });
       } else if (room.floorTexture) {
         const floorMat = getMaterial(room.floorTexture);
-        const floorCanvas = getFloorTextureCanvas(room.floorTexture);
+        const floorCanvas = getFloorTextureCanvas(room.floorTexture, room.floorImage);
         if (floorCanvas) {
           const tex = ownColorCanvasTexture(floorCanvas);
           tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -1913,22 +1943,33 @@
       const sprite = new THREE.Sprite(spriteMat);
       sprite.position.set(centroid.x, 30, centroid.y);
       sprite.scale.set(150, 40, 1);
+      sprite.visible = !presentation;
       wallGroup.add(sprite);
 
       // A flat ceiling is valid only when this room's boundary has one height.
-      const ceilingHeight = roomCeilingHeight(room.walls, floor.walls);
-      if (ceilingHeight !== undefined) {
+      const ceilingHeight = presentation && room.details?.ceilingHeight != null
+        ? room.details.ceilingHeight : roomCeilingHeight(room.walls, floor.walls);
+      if (slope || ceilingHeight !== undefined) {
         const ceilMat = new THREE.MeshStandardMaterial({
           color: 0xf5f5f0,
           roughness: 0.95,
           side: THREE.BackSide // visible from below
         });
         const ceilGeo = new THREE.ShapeGeometry(shape);
+        if (slope) {
+          // The shape uses (plan X, -plan Y). Its Z becomes world height after rotation.
+          const vertices = ceilGeo.getAttribute('position');
+          for (let i = 0; i < vertices.count; i++) {
+            vertices.setZ(i, slope({ x: vertices.getX(i), y: -vertices.getY(i) }));
+          }
+          ceilGeo.computeVertexNormals();
+        }
         const ceilMesh = new THREE.Mesh(ceilGeo, ceilMat);
         ceilMesh.userData.renderExclude = true;
         ceilMesh.userData.xray = true;
         ceilMesh.rotation.x = -Math.PI / 2;
-        ceilMesh.position.y = ceilingHeight;
+        ceilMesh.visible = !presentation || walkthroughMode;
+        ceilMesh.position.y = slope ? 0 : (ceilingHeight ?? 0);
         ceilMesh.receiveShadow = true;
         wallGroup.add(ceilMesh);
       }
@@ -2052,7 +2093,7 @@
 
         const startH = getWallStartHeight(wall);
         const endH = getWallEndHeight(wall);
-        const t = Math.max(wall.thickness, WALL_THICKNESS);
+        const t = (wall.thickness || WALL_THICKNESS);
         const angle = Math.atan2(dy, dx);
         const cx = (wall.start.x + wall.end.x) / 2;
         const cy = (wall.start.y + wall.end.y) / 2;
@@ -2129,7 +2170,7 @@
       activeFloorElevation = 0;
       floorPlane.constant = 0;
       sceneGround.position.y = -1;
-      buildWalls(currentFloor);
+      buildWalls(presentation && section && !walkthroughMode ? cutawayFloor(currentFloor) : currentFloor);
       buildStairwell(stairwellView(project.floors, currentFloor.id));
     }
     // Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
@@ -2213,6 +2254,10 @@
     walkthroughMotion.reset();
     walkthroughMouseUnavailable = false;
     controls.enabled = false;
+    if (presentation && currentFloor) {
+      barriers = walkingWalls(currentFloor);
+      rebuildScene(true);
+    }
 
     // Position camera at eye height in center of floor plan or largest room
     if (currentFloor) {
@@ -2248,10 +2293,22 @@
         startPos = { x: (minX + maxX) / 2, y: eyeHeight, z: (minZ + maxZ) / 2 };
       }
 
-      setFloorCameraPose(camera, activeFloorElevation, startPos,
-        { ...startPos, z: startPos.z - 100 });
+      const entry = presentation && doorwayCenter(currentFloor, 'to-hall');
+      const kitchen = presentation && doorwayCenter(currentFloor, 'to-kitchen');
+      if (entry && kitchen) {
+        const direction = new THREE.Vector2(kitchen.x - entry.x, kitchen.z - entry.z).normalize();
+        setFloorCameraPose(camera, activeFloorElevation,
+          { x: entry.x + direction.x * 58, y: eyeHeight, z: entry.z + direction.y * 58 },
+          { x: kitchen.x, y: eyeHeight - 23, z: kitchen.z + 75 });
+      } else {
+        setFloorCameraPose(camera, activeFloorElevation, startPos, { ...startPos, z: startPos.z - 100 });
+      }
     }
 
+    if (presentation) {
+      markSceneDirty();
+      return;
+    }
     // Three's lock() discards the browser's promise. Handle rejection here so
     // embedded/unsupported browsers can still use keyboard movement and look.
     try {
@@ -2266,6 +2323,36 @@
 
 
 
+  function attachWalkLook(canvas: HTMLCanvasElement) {
+    // Capture only the looking finger. The second hand is free to hold a movement button.
+    let drag: { id: number; x: number; y: number } | null = null;
+    const rotation = new THREE.Euler(0, 0, 0, 'YXZ');
+    canvas.addEventListener('pointerdown', event => {
+      if (!walkthroughMode || drag || event.button !== 0) return;
+      canvas.setPointerCapture(event.pointerId);
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (!walkthroughMode || drag?.id !== event.pointerId) return;
+      rotation.setFromQuaternion(camera.quaternion, 'YXZ');
+      rotation.y -= (event.clientX - drag.x) * 0.005;
+      rotation.x = THREE.MathUtils.clamp(rotation.x - (event.clientY - drag.y) * 0.005, -1.45, 1.45);
+      camera.quaternion.setFromEuler(rotation);
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      markSceneDirty();
+    });
+    canvas.addEventListener('lostpointercapture', event => { if (drag?.id === event.pointerId) drag = null; });
+  }
+
+  function zoomPresentation(ratio: number) {
+    const offset = camera.position.clone().sub(controls.target);
+    const distance = THREE.MathUtils.clamp(offset.length() * ratio, 80, 6500);
+    camera.position.copy(controls.target).add(offset.setLength(distance));
+    controls.update();
+    markSceneDirty();
+  }
+
   let lastOrbitFrame: number | undefined;
   /** Double-click glide: camera and target move by `offset` over ORBIT_GLIDE_MS. */
   const ORBIT_GLIDE_MS = 350;
@@ -2276,7 +2363,13 @@
     if (walkthroughMode) {
       lastOrbitFrame = undefined;
       const moving = walkthroughMotion.active;
+      const previous = presentation && moving ? { x: camera.position.x, y: camera.position.z } : null;
       walkthroughMotion.advance(timestamp, camera, { moveSpeed, sprintSpeed, eyeHeight, floorElevation: activeFloorElevation });
+      if (previous) {
+        const allowed = walkWithinWalls(previous, { x: camera.position.x, y: camera.position.z }, barriers);
+        camera.position.x = allowed.x;
+        camera.position.z = allowed.y;
+      }
       if (sceneDirty || moving) {
         sceneDirty = false;
         renderer.render(scene, camera);
@@ -2353,7 +2446,7 @@
     editReady = true;
     markSceneDirty();
     // The one-time tip offers orbit and walkthrough, so only a view with a renderer uses it up.
-    triggerTip('first-3d', 200, 80);
+    if (!presentation) triggerTip('first-3d', 200, 80);
 
     // Rebuild 3D scene when photo textures finish loading
     const stopTextures = setTextureLoadCallback(() => {
@@ -2374,7 +2467,7 @@
     });
     // Room area labels are textures and must refresh when display units change.
     const stopSettings = projectSettings.subscribe((settings) => {
-      controls.mouseButtons = orbitMouseButtons(settings.swap3dMouseButtons);
+      controls.mouseButtons = orbitMouseButtons(presentation ? false : settings.swap3dMouseButtons);
       if (currentFloor) rebuildScene();
     });
 
@@ -2418,11 +2511,18 @@
   });
 </script>
 
-<div bind:this={container} class="w-full h-full relative" role="region" aria-label={$t('viewerNav.region')}>
+<div bind:this={container} class="w-full h-full relative" role="region" aria-label={presentation ? 'Трёхмерная модель лофта' : $t('viewerNav.region')}>
   {#if webglUnavailable}
     <div class="flex h-full items-center justify-center p-6">
-      <p role="alert" class="max-w-md rounded-lg bg-black/80 px-4 py-3 text-center text-sm text-white">{$t('viewerNav.webglUnavailable')}</p>
+      <p role="alert" class="max-w-md rounded-lg bg-black/80 px-4 py-3 text-center text-sm text-white">{presentation ? 'Браузер не смог запустить 3D. Откройте «План и размеры» или включите аппаратное ускорение.' : $t('viewerNav.webglUnavailable')}</p>
     </div>
+  {:else if presentation}
+    {#if editReady}
+      <CameraControls walking={walkthroughMode} {section} toggleWalk={toggleWalkthroughMode}
+        toggleSection={() => { section = !section; rebuildScene(true); }}
+        zoom={zoomPresentation} reset={autoCenterCamera}
+        move={(key, down) => { walkthroughMotion.setKey(key, down); wakeWalkthrough(); }} />
+    {/if}
   {:else}<!-- Every control below needs the renderer. -->
   {#if editReady}<EditOverlay bind:this={editOverlay} viewer={editViewer} mode={editOverlayMode} />{/if}
   <div class="absolute bottom-16 left-4 z-10 max-w-xs">

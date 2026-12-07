@@ -502,17 +502,18 @@ const LEGACY_FLOOR_MAP: Record<string, string> = {
   'dark-wood': 'walnut',
 };
 
-export function getFloorTextureCanvas(materialId: string): HTMLCanvasElement | null {
+export function getFloorTextureCanvas(materialId: string, image?: { forTexture: string; data: string }): HTMLCanvasElement | null {
   // Resolve legacy IDs to actual texture keys
   const resolvedId = LEGACY_FLOOR_MAP[materialId] || materialId;
-  const cacheKey = `photo-floor-${resolvedId}`;
+  const url = image?.forTexture === materialId ? image.data : FLOOR_TEXTURES[resolvedId];
+  const loadKey = image?.forTexture === materialId ? url : `floor-${resolvedId}`;
+  const cacheKey = `photo-${loadKey}`;
   if (cache.has(cacheKey)) return cache.get(cacheKey)!;
 
-  const url = FLOOR_TEXTURES[resolvedId];
   if (!url) return null;
 
-  if (imageCache.has(`floor-${resolvedId}`)) {
-    const img = imageCache.get(`floor-${resolvedId}`)!;
+  if (imageCache.has(loadKey)) {
+    const img = imageCache.get(loadKey)!;
     const c = document.createElement('canvas');
     c.width = img.naturalWidth; c.height = img.naturalHeight;
     const cx = c.getContext('2d')!;
@@ -521,7 +522,6 @@ export function getFloorTextureCanvas(materialId: string): HTMLCanvasElement | n
     return c;
   }
 
-  const loadKey = `floor-${resolvedId}`;
   if (!loadingSet.has(loadKey) && Date.now() >= (retryAfter.get(loadKey) ?? 0)) {
     loadingSet.add(loadKey);
     const img = new Image();

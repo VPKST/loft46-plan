@@ -16,6 +16,7 @@
   import { autoSave, markClean, saveState } from '$lib/stores/saveStatus';
   import { startAgentBridge } from '$lib/services/agentBridge';
   import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
+  import { publishedLoft } from '$lib/loft/published';
   import TopBar from '$lib/components/toolbar/TopBar.svelte';
   import BuildPanel from '$lib/components/sidebar/BuildPanel.svelte';
   import PropertiesPanel from '$lib/components/sidebar/PropertiesPanel.svelte';
@@ -153,6 +154,17 @@
         } else {
           importError = new CaptureImportError('captureImport.code');
         }
+      }
+
+      if (url.searchParams.get('loft') === '1') {
+        const published = await publishedLoft();
+        const draft = await localStore.load(published.id);
+        loadProject(draft ?? published);
+        if (draft) markClean();
+        else await autoSave();
+        replaceState(resolve(`/editor?id=${encodeURIComponent(published.id)}`), page.state);
+        ready = true;
+        return;
       }
 
       const id = url.searchParams.get('id');
@@ -522,7 +534,7 @@
       <p role="alert" class="max-w-lg px-6 text-center text-red-700">{projectServiceMessage(loadError, $locale)}</p>
       <button class="text-blue-700 underline" onclick={initializeEditor}>{$t('library.retry')}</button>
       <button class="text-blue-700 underline" onclick={backupLibrary}>{$t('library.backup')}</button>
-      <a class="text-blue-700 underline" href={resolve('/')}>{$t('editorRecovery.back')}</a>
+      <a class="text-blue-700 underline" href={resolve('/projects')}>{$t('editorRecovery.back')}</a>
     {:else if importingCapture}
       <div class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" aria-hidden="true"></div>
       <p class="text-gray-400">{$t('editorRecovery.importing')}</p>

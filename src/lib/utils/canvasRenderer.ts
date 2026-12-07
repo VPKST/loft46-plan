@@ -1420,7 +1420,7 @@ export function drawRoomFloorPattern(cs: CanvasState, room: Room, screenPoly: Po
   // getRoomFill is the floor.
   if (room.floorTexture === 'none') return;
   if (room.floorTexture) {
-    const texCanvas = getFloorTextureCanvas(room.floorTexture);
+    const texCanvas = getFloorTextureCanvas(room.floorTexture, room.floorImage);
     if (texCanvas) {
       ctx.save();
       traceRoomRings(ctx, screenPoly, holes); ctx.clip('evenodd');

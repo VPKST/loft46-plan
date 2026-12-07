@@ -152,11 +152,29 @@ export function readProject(value: unknown): Project {
       positioned(item, path); positive(item.diameter, `${path}.diameter`); number(item.height, `${path}.height`, 0);
       choice(item.shape, ['round', 'square'], `${path}.shape`); defaults(item, { color: '#cccccc' }); text(item.color, `${path}.color`);
     });
+    if (floor.ceilingAnchors !== undefined) {
+      const anchors = list(floor, 'ceilingAnchors', path, false);
+      if (anchors.length !== 3) fail(`${path}.ceilingAnchors`, 'must have three wall endpoints');
+      for (const [i, anchor] of anchors.entries()) {
+        const anchorPath = `${path}.ceilingAnchors[${i}]`;
+        record(anchor, anchorPath);
+        text(anchor.wallId, `${anchorPath}.wallId`, true);
+        choice(anchor.end, ['start', 'end'], `${anchorPath}.end`);
+      }
+    }
     elements('rooms', (item, path) => {
       booleans(item, ['floorOpening'], path);
       // Saved room/group memberships may outlive deleted walls/objects. Preserve metadata.
       ids(item.walls, `${path}.walls`); defaults(item, { name: '', floorTexture: 'light-oak', area: 0 });
       strings(item, ['name', 'floorTexture', 'color', 'roomType'], path); number(item.area, `${path}.area`, 0);
+      if (item.floorImage !== undefined) {
+        const image = record(item.floorImage, `${path}.floorImage`);
+        text(image.forTexture, `${path}.floorImage.forTexture`, true);
+        if (typeof image.data !== 'string' || image.data.length > 1_400_000 ||
+          !/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(image.data)) {
+          fail(`${path}.floorImage.data`, 'must be an embedded WebP image up to 1 MiB');
+        }
+      }
       if (item.labelOffset !== undefined) point(item.labelOffset, `${path}.labelOffset`);
     });
     elements('guides', (item, path) => {

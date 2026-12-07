@@ -72,6 +72,8 @@ export interface Room {
   name: string;
   walls: string[];
   floorTexture: string;
+  /** Optional project-owned swatch for this catalog finish. */
+  floorImage?: { forTexture: string; data: string };
   area: number;
   color?: string;
   roomType?: RoomCategory;
@@ -231,6 +233,8 @@ export interface Floor {
   elevation?: number;
   /** Room slab depth below the floor surface in cm; defaults to 5. */
   slabThickness?: number;
+  /** Three non-collinear wall endpoints define a shared sloping ceiling, in cm. */
+  ceilingAnchors?: { wallId: string; end: 'start' | 'end' }[];
   walls: Wall[];
   rooms: Room[];
   doors: Door[];

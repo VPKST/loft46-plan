@@ -1,3 +1,7 @@
+# Лофт 46 м²
+
+[Открыть модель](https://vpkst.github.io/loft46-plan/view/) · [Редактировать](https://vpkst.github.io/loft46-plan/editor/?loft=1) · [Публикация и обновление](docs/loft46/Публикация.md) · [Ведомость обмеров](static/loft/obmery.md)
+
 # openplan3d
 
 **Free Open Source 2D/3D Floor Plan Editor**
