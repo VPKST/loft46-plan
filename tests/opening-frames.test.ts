@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Wall } from '$lib/models/types';
-import { doorFrameBoxes, windowOuterBars, type FrameBox } from '$lib/utils/openingFrames';
+import { doorFrameBoxes, windowGlazing, windowOuterBars, type FrameBox } from '$lib/utils/openingFrames';
 import { pathOpening, wallPathProfile } from '$lib/utils/wallProfiles';
 
 // A straight 400 cm wall, 280 cm tall: the viewer clips openings and frame members to it.
@@ -11,6 +11,29 @@ const along = (box: FrameBox) => [box.center - box.width / 2, box.center + box.w
 const up = (box: FrameBox) => [box.bottom, box.bottom + box.height];
 /** What the viewer draws of a box: addOpeningFrame clips it to the wall the same way. */
 const drawn = (box: FrameBox) => pathOpening(path, box.center, box.width, box.bottom, box.height);
+
+describe('window pane layouts', () => {
+  const bounds = { left: 100, right: 300, bottom: 60, top: 360 };
+  it('keeps the four-pane default for older projects', () => {
+    const { panes } = windowGlazing(bounds);
+    expect(panes.map(along)).toEqual([[100, 198], [202, 300], [100, 198], [202, 300]]);
+    expect(panes.map(up)).toEqual([[60, 208], [60, 208], [212, 360], [212, 360]]);
+  });
+  it('fits three upper panes over two larger panes, with a continuous transom', () => {
+    const { bars, panes } = windowGlazing(bounds, 'three-over-two');
+    expect(panes).toHaveLength(5);
+    expect(panes.filter(box => box.bottom === 60)).toHaveLength(2);
+    expect(bars.find(box => box.width === 200)).toMatchObject({ bottom: 247, height: 4 });
+    expect(panes.filter(box => box.bottom === 251)).toHaveLength(3);
+    expect(windowGlazing(bounds, 'three-over-two', 0).bars.every(box => box.width === 0 || box.height === 0)).toBe(true);
+  });
+  it('has only vertical divisions in the three-light transom above the entrance', () => {
+    const { bars, panes } = windowGlazing(bounds, 'three-across');
+    expect(bars).toHaveLength(2);
+    expect(panes).toHaveLength(3);
+    expect([...bars, ...panes].every(box => box.bottom === 60 && box.height === 300)).toBe(true);
+  });
+});
 
 describe('door frame', () => {
   it('reaches 0.5 cm into the opening and keeps its outer edges', () => {

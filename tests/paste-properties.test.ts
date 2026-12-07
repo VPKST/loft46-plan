@@ -19,7 +19,7 @@ it('never lists identity, place, facing, attachment, lock or notes as a property
     expect(new Set([...carried, ...rule.kept]).size, kind).toBe(carried.length + rule.kept.length);
     expect(rule.kept, kind).toContain('id');
   }
-  expect(PROPERTY_RULES.window.copied).toEqual(['type', 'width', 'height', 'sillHeight']);
+  expect(PROPERTY_RULES.window.copied).toEqual(['type', 'width', 'height', 'sillHeight', 'panePattern']);
   // A field in no list does not compile; this is what makes a new model field a decision.
   // @ts-expect-error `b` is unlisted
   fields<{ a: number; b: number }>()({ copied: ['a'], kept: [] });

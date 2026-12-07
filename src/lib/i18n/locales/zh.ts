@@ -804,6 +804,7 @@ export const zh = {
   "openingProperties.height": "高度",
   "openingProperties.fromA": "距A端距离",
   "openingProperties.fromB": "距B端距离",
+  "openingProperties.panes": "每行玻璃格数（从上到下）",
   "openingProperties.sill": "窗台高度",
   "openingProperties.type": "类型",
   "openingProperties.hinge": "合页侧",

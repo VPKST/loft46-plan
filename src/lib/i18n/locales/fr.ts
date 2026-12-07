@@ -804,6 +804,7 @@ export const fr = {
   "openingProperties.height": "Hauteur",
   "openingProperties.fromA": "Distance depuis A",
   "openingProperties.fromB": "Distance depuis B",
+  "openingProperties.panes": "Carreaux par rangée, de haut en bas",
   "openingProperties.sill": "Hauteur d’allège",
   "openingProperties.type": "Type",
   "openingProperties.hinge": "Côté des charnières",

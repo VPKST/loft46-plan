@@ -804,6 +804,7 @@ export const es = {
   "openingProperties.height": "Altura",
   "openingProperties.fromA": "Distancia desde A",
   "openingProperties.fromB": "Distancia desde B",
+  "openingProperties.panes": "Paños por fila, de arriba abajo",
   "openingProperties.sill": "Altura del alféizar",
   "openingProperties.type": "Tipo",
   "openingProperties.hinge": "Lado de las bisagras",

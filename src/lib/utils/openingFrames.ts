@@ -1,6 +1,7 @@
 // Door and window frames in the 3D viewer. Frames reach OVERLAP into their opening so no
 // frame face is coplanar with a wall reveal (coplanar faces z-fight).
 import { pathOpening, type WallOpening, type wallPathProfile } from './wallProfiles';
+import type { WindowPanePattern } from '$lib/models/types';
 
 type WallPath = ReturnType<typeof wallPathProfile>;
 
@@ -42,4 +43,43 @@ export function windowOuterBars(path: WallPath, opening: WallOpening, bar: numbe
     frameMember(path, { left: left - bar, right: left, bottom, top }, 'right'),                            // left
     frameMember(path, { left: right, right: right + bar, bottom, top }, 'left'),                           // right
   ]);
+}
+
+// Each row ends at a fraction of the window height. Posts run only within that row.
+const paneRows: Record<WindowPanePattern, { top: number; posts: number[] }[]> = {
+  'two-over-two': [{ top: 0.5, posts: [0.5] }, { top: 1, posts: [0.5] }],
+  'three-over-two': [{ top: 0.63, posts: [0.5] }, { top: 1, posts: [0.24, 0.76] }],
+  'three-across': [{ top: 1, posts: [1 / 3, 2 / 3] }],
+};
+
+/** Interior bars and glass within a clipped opening. A zero bar width gives elevation centrelines. */
+export function windowGlazing(opening: WallOpening, pattern: WindowPanePattern = 'two-over-two', barWidth = 4) {
+  const { left, right, bottom, top } = opening;
+  const width = right - left;
+  const halfBar = barWidth / 2;
+  const bars: FrameBox[] = [];
+  const panes: FrameBox[] = [];
+  let clearBottom = bottom;
+  for (const row of paneRows[pattern]) {
+    const rowTop = bottom + row.top * (top - bottom);
+    const clearTop = row.top === 1 ? top : rowTop - halfBar;
+    const height = clearTop - clearBottom;
+    if (row.top < 1) {
+      bars.push({ center: (left + right) / 2, width, bottom: clearTop, height: barWidth });
+    }
+    let clearLeft = left;
+    for (const position of [...row.posts, 1]) {
+      const post = left + position * width;
+      const clearRight = position === 1 ? right : post - halfBar;
+      if (clearRight > clearLeft && height > 0) {
+        panes.push({ center: (clearLeft + clearRight) / 2, width: clearRight - clearLeft, bottom: clearBottom, height });
+      }
+      if (position < 1 && height > 0) {
+        bars.push({ center: post, width: barWidth, bottom: clearBottom, height });
+      }
+      clearLeft = post + halfBar;
+    }
+    clearBottom = rowTop + halfBar;
+  }
+  return { bars, panes };
 }

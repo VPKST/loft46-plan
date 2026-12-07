@@ -804,6 +804,7 @@ export const pt = {
   "openingProperties.height": "Altura",
   "openingProperties.fromA": "Distância de A",
   "openingProperties.fromB": "Distância de B",
+  "openingProperties.panes": "Vidros por fila, de cima para baixo",
   "openingProperties.sill": "Altura do peitoril",
   "openingProperties.type": "Tipo",
   "openingProperties.hinge": "Lado da dobradiça",

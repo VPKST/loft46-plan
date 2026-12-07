@@ -22,6 +22,7 @@
   import { canvasPalette } from '$lib/utils/canvasPalette';
   import type { Door, Window as Win } from '$lib/models/types';
   import { openingOnWall } from '$lib/utils/wallProfiles';
+  import { windowGlazing } from '$lib/utils/openingFrames';
   import { measuresClearSpan, wallStatedSpan } from '$lib/utils/wallClearSpan';
   import { getWallStartHeight, getWallEndHeight, getWallHeightAt } from '$lib/models/types';
 
@@ -200,6 +201,7 @@
   interface OpeningRect {
     id: string;
     kind: 'door' | 'window';
+    panePattern?: Win['panePattern'];
     /** left edge along wall, cm */ x: number;
     /** bottom above floor, cm */ y: number;
     w: number;
@@ -213,7 +215,8 @@
       for (const item of items) {
         const bottom = kind === 'door' ? 0 : (item as Win).sillHeight ?? DEFAULT_SILL;
         const rect = openingOnWall(wallLen, startH, endH, item.position, item.width, bottom, item.height ?? DEFAULT_DOOR_HEIGHT);
-        if (rect) rects.push({ id: item.id, kind, x: rect.left, y: rect.bottom, w: rect.right - rect.left, h: rect.top - rect.bottom });
+        if (rect) rects.push({ id: item.id, kind, panePattern: 'sillHeight' in item ? item.panePattern : undefined,
+          x: rect.left, y: rect.bottom, w: rect.right - rect.left, h: rect.top - rect.bottom });
       }
     }
     return rects;
@@ -463,11 +466,13 @@
         ctx.strokeStyle = palette.elevationWindowStroke;
         ctx.lineWidth = 1.5;
         ctx.strokeRect(px, py, pw, ph);
-        // Window mullions (cross)
+        const opening = { left: r.x, right: r.x + r.w, bottom: r.y, top: r.y + r.h };
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(px + pw / 2, py); ctx.lineTo(px + pw / 2, py + ph);
-        ctx.moveTo(px, py + ph / 2); ctx.lineTo(px + pw, py + ph / 2);
+        for (const bar of windowGlazing(opening, r.panePattern, 0).bars) {
+          ctx.moveTo(xAt(bar.center - bar.width / 2), yAt(bar.bottom));
+          ctx.lineTo(xAt(bar.center + bar.width / 2), yAt(bar.bottom + bar.height));
+        }
         ctx.stroke();
       }
       if (r.id === hov && r.id !== sel) {

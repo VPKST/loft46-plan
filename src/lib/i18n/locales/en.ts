@@ -804,6 +804,7 @@ export const en = {
   "openingProperties.height": "Height",
   "openingProperties.fromA": "Distance from A",
   "openingProperties.fromB": "Distance from B",
+  "openingProperties.panes": "Panes per row, top to bottom",
   "openingProperties.sill": "Sill Height",
   "openingProperties.type": "Type",
   "openingProperties.hinge": "Hinge Side",

@@ -209,3 +209,5 @@ reordered or renumbered; image-only owned floors are included on import.
 In this loft edition a web room may carry `floorImage: { forTexture, data }`. The optional WebP data URL travels with the web project. Its swatch applies while the room uses the matching catalog finish. Readers that only support the standard `floorTexture` use that finish.
 
 A web floor may also carry three `ceilingAnchors`, each a wall ID and endpoint (`wallId`, `end: "start" | "end"`). The sloped ceiling interpolates those endpoints’ native heights. Missing or collinear endpoints fall back to the normal ceiling treatment.
+
+A web window can specify `panePattern` as `two-over-two` (the default), `three-over-two`, or `three-across`. The 3D view and wall elevation fit the divisions to the editable window opening.

@@ -24,6 +24,13 @@ describe('loft presentation', () => {
     expect(walkWithinWalls({x:80,y:60},{x:80,y:-50},barriers).y).toBeGreaterThan(17);
     expect(walkWithinWalls({x:250,y:60},{x:250,y:-50},barriers).y).toBeCloseTo(-50);
   });
+  it('round-trips the chosen window divisions and rejects unknown patterns', () => {
+    const window = { id: 'win', wallId: 'top', width: 120, position: 0.6, panePattern: 'three-over-two' };
+    const input = { id: 'glazing', floors: [{ ...floor(), windows: [window] }] };
+    expect(readProject(input).floors[0].windows[0].panePattern).toBe('three-over-two');
+    window.panePattern = 'unknown';
+    expect(() => readProject(input)).toThrow('panePattern');
+  });
   it('preserves embedded floor swatches on import and requires an image payload', () => {
     const project = {id:'swatch',floors:[{...floor(),rooms:[{id:'r',walls:[],floorTexture:'light-oak',
       floorImage:{forTexture:'light-oak',data:'data:image/webp;base64,UklaRg=='}}]}]};

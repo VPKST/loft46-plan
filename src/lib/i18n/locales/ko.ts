@@ -804,6 +804,7 @@ export const ko = {
   "openingProperties.height": "높이",
   "openingProperties.fromA": "A에서 거리",
   "openingProperties.fromB": "B에서 거리",
+  "openingProperties.panes": "행별 유리 칸 수 (위에서 아래로)",
   "openingProperties.sill": "창대 높이",
   "openingProperties.type": "유형",
   "openingProperties.hinge": "경첩 위치",

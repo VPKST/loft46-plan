@@ -1,4 +1,5 @@
 import type { Project, DetailKind } from '$lib/models/types';
+import { windowPanePatterns } from '$lib/models/types';
 import { validateItemDetails, validateRetainedDetailState } from './itemDetails';
 import { refreshLegacyFurnitureCategories } from './legacyFurnitureCategories';
 import { validateCustomModelDefinitions } from './customModelDefinitions';
@@ -40,7 +41,7 @@ export function readProject(value: unknown): Project {
   const booleans = (owner: Record<string, any>, keys: string[], path: string) => {
     for (const key of keys) if (owner[key] !== undefined && typeof owner[key] !== 'boolean') fail(`${path}.${key}`, 'must be a boolean');
   };
-  const choice = (value: any, allowed: string[], path: string) => {
+  const choice = (value: any, allowed: readonly string[], path: string) => {
     if (!allowed.includes(value)) fail(path, 'has an unsupported value');
   };
   const ids = (value: any, path: string) => {
@@ -127,6 +128,7 @@ export function readProject(value: unknown): Project {
       } else {
         choice(opening.type, ['standard', 'fixed', 'casement', 'sliding', 'bay'], `${path}.type`);
         number(opening.sillHeight, `${path}.sillHeight`, 0);
+        if (opening.panePattern !== undefined) choice(opening.panePattern, windowPanePatterns, `${path}.panePattern`);
       }
     });
     elements('furniture', (item, path) => {

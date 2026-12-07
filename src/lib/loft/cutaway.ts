@@ -2,7 +2,7 @@ import type { Floor } from '$lib/models/types';
 
 // Lift the foreground wall out of this fixed architectural section.
 // Finish layers attached to it and the suspended soffit follow the cut.
-const cutFinishes = new Set(['accent-mural', 'wc-south', 'niche-ceiling']);
+const cutFinishes = new Set(['accent-mural', 'wc-south', 'niche-ceiling', 'niche-light-front', 'niche-light-back']);
 
 export function cutawayFloor(floor: Floor): Floor {
   const front = Math.max(...floor.walls.flatMap(w => [w.start.y, w.end.y]));

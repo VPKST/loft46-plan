@@ -804,6 +804,7 @@ export const de = {
   "openingProperties.height": "Höhe",
   "openingProperties.fromA": "Abstand von A",
   "openingProperties.fromB": "Abstand von B",
+  "openingProperties.panes": "Scheiben je Reihe, von oben nach unten",
   "openingProperties.sill": "Brüstungshöhe",
   "openingProperties.type": "Typ",
   "openingProperties.hinge": "Anschlagseite",

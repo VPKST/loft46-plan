@@ -30,7 +30,7 @@ export const PROPERTY_RULES = {
     copied: ['type', 'width', 'height', 'frameColor', 'leafStyle'],
     kept: ['id', 'wallId', 'position', 'swingDirection', 'flipSide', 'details'] }) },
   window: { list: 'windows', ...fields<Window>()({
-    copied: ['type', 'width', 'height', 'sillHeight'],
+    copied: ['type', 'width', 'height', 'sillHeight', 'panePattern'],
     kept: ['id', 'wallId', 'position', 'details'] }) },
   // The model itself is never swapped. Scale is the size set by dragging a handle; its sign is the target's mirroring.
   furniture: { list: 'furniture', ...fields<FurnitureItem>()({

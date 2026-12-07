@@ -51,7 +51,7 @@
   import { statedRoomAreas } from '$lib/utils/statedRoomArea';
   import { detectRooms, resolveRoomGeometry, getRoomPolygon, roomCentroid, roomLabelPosition } from '$lib/utils/roomDetection';
   import { getMaterial } from '$lib/utils/materials';
-  import { doorFrameBoxes, windowOuterBars } from '$lib/utils/openingFrames';
+  import { doorFrameBoxes, windowGlazing, windowOuterBars } from '$lib/utils/openingFrames';
   import { DEPTH_ORDER, depthOffset, furnitureDepthOffsets } from '$lib/utils/depthOrder';
   import { columnGeometry } from '$lib/utils/columnGeometry';
   import { getWallTextureCanvas, getFloorTextureCanvas, setTextureLoadCallback } from '$lib/utils/textureGenerator';
@@ -1771,8 +1771,6 @@
       const win = { ...sourceWindow, width: opening.right - opening.left, position: (opening.left + opening.right) / 2 / length, sillHeight: opening.bottom };
       const t = win.position;
       const wt = (wall.thickness || WALL_THICKNESS);
-      const effectiveWinH = opening.top - opening.bottom;
-      const winCY = win.sillHeight + effectiveWinH / 2;
 
       const frameMat = new THREE.MeshStandardMaterial({ color: 0xe0e0e0, roughness: 0.4, metalness: 0.1, ...depthOffset(DEPTH_ORDER.openingFrame) });
       const mullionW = 4; // mullion bar width
@@ -1781,23 +1779,17 @@
       for (const box of windowOuterBars(path, opening, mullionW)) {
         addOpeningFrame(wall, box.center / length, box.width, box.bottom, box.height, mullionW, frameMat);
       }
-      // Center vertical and horizontal mullions
-      addOpeningFrame(wall, t, mullionW, win.sillHeight, effectiveWinH, mullionW, frameMat);
-      addOpeningFrame(wall, t, win.width, winCY - mullionW / 2, mullionW, mullionW, frameMat);
+      const { bars, panes } = windowGlazing(opening, win.panePattern, mullionW);
+      for (const bar of bars) {
+        addOpeningFrame(wall, bar.center / length, bar.width, bar.bottom, bar.height, mullionW, frameMat);
+      }
 
-      // Glass panes (4 quadrants)
       const glassMat = new THREE.MeshStandardMaterial({
         color: 0xa8d8ea, transparent: true, depthWrite: false, opacity: 0.3,
         roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide
       });
-      const halfW = (win.width - mullionW) / 2;
-      const halfH = (effectiveWinH - mullionW) / 2;
-      for (const qx of [-1, 1]) {
-        for (const qy of [-1, 1]) {
-          const ox = qx * (halfW / 2 + mullionW / 2);
-          const centerY = winCY + qy * (halfH / 2 + mullionW / 2);
-          addOpeningFrame(wall, t + ox / length, halfW, centerY - halfH / 2, halfH, 1, glassMat, true);
-        }
+      for (const pane of panes) {
+        addOpeningFrame(wall, pane.center / length, pane.width, pane.bottom, pane.height, 1, glassMat, true);
       }
 
       // Sill — protruding ledge

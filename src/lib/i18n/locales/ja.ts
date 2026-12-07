@@ -804,6 +804,7 @@ export const ja = {
   "openingProperties.height": "高さ",
   "openingProperties.fromA": "Aからの距離",
   "openingProperties.fromB": "Bからの距離",
+  "openingProperties.panes": "各段のガラス枚数（上から順に）",
   "openingProperties.sill": "窓台の高さ",
   "openingProperties.type": "種類",
   "openingProperties.hinge": "吊元",

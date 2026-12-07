@@ -88,6 +88,10 @@ for (const width of [1440, 390]) {
     await edit(page, 'Distance from A (cm)', '');
     await expect(page.getByRole('spinbutton', { name: 'Distance from A (cm)', exact: true })).toHaveValue('250.125');
     await page.getByRole('button', { name: '🪟 standard window 1', exact: true }).click();
+    const pattern = page.getByLabel('Panes per row, top to bottom');
+    await expect(pattern).toHaveValue('two-over-two');
+    await pattern.selectOption('three-over-two');
+    expect((await exportPlan(page)).floors[0].windows[0].panePattern).toBe('three-over-two');
     await edit(page, 'Height (cm)', '-10');
     await expect(page.getByRole('spinbutton', { name: 'Height (cm)', exact: true })).toHaveValue('120.5');
     await edit(page, 'Sill Height (cm)', '0');

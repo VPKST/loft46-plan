@@ -97,6 +97,9 @@ export interface Door {
   leafStyle?: 'slab' | 'shaker' | 'glazedShaker' | 'victorian' | 'glazedVictorian' | 'glazed';
 }
 
+export const windowPanePatterns = ['two-over-two', 'three-over-two', 'three-across'] as const;
+export type WindowPanePattern = typeof windowPanePatterns[number];
+
 export interface Window {
   details?: ItemDetails;
   id: string;
@@ -106,6 +109,7 @@ export interface Window {
   height: number;
   sillHeight: number;
   type: 'standard' | 'fixed' | 'casement' | 'sliding' | 'bay';
+  panePattern?: WindowPanePattern;
 }
 
 export interface FurnitureItem {

@@ -191,6 +191,9 @@
     if (!selectedWindow) return;
     updateWindow(selectedWindow.id, { type: (e.target as HTMLSelectElement).value as Win['type'] });
   }
+  function onWindowPanes(e: Event) {
+    if (selectedWindow) updateWindow(selectedWindow.id, { panePattern: (e.target as HTMLSelectElement).value as Win['panePattern'] });
+  }
   function onWindowWidth(e: Event) {
     if (selectedWindow) dimensionInput(e, selectedWindow.width, value => updateWindow(selectedWindow!.id, { width: value }));
   }
@@ -690,6 +693,14 @@
           <option value="casement">{$t('openingCatalog.casement')}</option>
           <option value="sliding">{$t('openingCatalog.sliding')}</option>
           <option value="bay">{$t('openingCatalog.bay')}</option>
+        </select>
+      </label>
+      <label class="block">
+        <span class="text-xs text-gray-500">{$t('openingProperties.panes')}</span>
+        <select value={selectedWindow.panePattern ?? 'two-over-two'} onchange={onWindowPanes} class="w-full px-2 py-1 border border-gray-200 rounded text-sm">
+          <option value="two-over-two">2 / 2</option>
+          <option value="three-over-two">3 / 2</option>
+          <option value="three-across">3</option>
         </select>
       </label>
       <label class="block">

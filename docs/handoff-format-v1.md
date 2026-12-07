@@ -18,7 +18,7 @@ Apple's `version` field remains independent of `openplanHandoffVersion: 1`.
 Unversioned Apple captures and older `openplanPrepared` exports remain accepted.
 An unknown handoff version is rejected before replacing the current project.
 
-The loft viewer’s ceiling anchors and embedded floor images are stored in the editable
+The loft viewer’s ceiling anchors, window pane patterns and embedded floor images are stored in the editable
 web project JSON. To retain them when moving the loft to another browser, choose
 **Export → Download JSON**. [Editable project fields](project-package-v1.md)
 
