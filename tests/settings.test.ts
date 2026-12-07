@@ -31,6 +31,19 @@ function switchSnapStep(settings: Awaited<ReturnType<typeof load>>) {
 }
 
 describe('editor settings', () => {
+  it('uses the clear floor area in the loft edition and respects an existing measurement preference', async () => {
+    vi.stubEnv('MODE', 'loft');
+    try {
+      const saved = mockStorage();
+      expect(get(await load()).wallMeasureMode).toBe('edge');
+      saved.set('o3d_settings', JSON.stringify({ wallMeasureMode: 'centerline' }));
+      vi.resetModules();
+      expect(get(await load()).wallMeasureMode).toBe('centerline');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('switches the snap step for the session when site storage is blocked', async () => {
     blockStorage();
     const settings = await load();

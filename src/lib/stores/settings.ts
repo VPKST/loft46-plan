@@ -26,7 +26,7 @@ const defaultSettings: ProjectSettings = {
   showExtensionLines: true,
   showObjectDistance: true,
   dimensionLineColor: '#1e293b',
-  wallMeasureMode: 'centerline',
+  wallMeasureMode: import.meta.env.MODE === 'loft' ? 'edge' : 'centerline',
   snapToGrid: true,
   snapToWalls: true,
   gridSize: 25,
