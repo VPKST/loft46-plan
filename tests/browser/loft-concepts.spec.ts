@@ -3,6 +3,29 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { Project } from '../../src/lib/models/types';
 
+test('wall storage switches the measured plan, photo and editable cabinets together',async({page})=>{
+  await page.goto('/concepts/?layout=extend-bench&angle=bench-wide&mode=plan&shade=1');
+  const choice=page.getByLabel('Хранение между тамбуром и нишей');
+  await page.getByRole('img',{name:/отодвинутые стулья/}).waitFor();
+  await choice.selectOption('used-walnut80');
+  await expect(page.getByText(/перед фасадами свободно 297 см/)).toContainText('257 см');
+  await expect(page.locator('svg title').filter({hasText:'Место для открывания створок'})).toHaveCount(2);
+  const downloading=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Скачать проект',exact:true}).click();
+  const project:Project=JSON.parse(await readFile((await (await downloading).path())!,'utf8'));
+  expect(project.floors[0].furniture.filter(i=>i.customModelId==='lc-used-walnut80')).toHaveLength(2);
+  await page.getByRole('button',{name:'Фото',exact:true}).click();
+  const photo=page.locator('img[data-photo-fit]');
+  await expect(photo).toHaveAttribute('data-photo-fit','wall-storage-pair');
+  await page.getByRole('button',{name:'Одна низкая тумба · 159 см',exact:true}).click();
+  await expect(photo).toHaveAttribute('data-photo-fit','wall-storage-low');
+  await page.getByRole('button',{name:'План',exact:true}).click();
+  await expect(choice).toHaveValue('triumph-low');
+  await expect(page.getByText(/перед фасадами свободно 304 см/)).toContainText('268 см');
+  await page.selectOption('#layout','long-supper');
+  await expect(choice).toHaveValue('triumph-low');
+});
+
 test('a shared furnishing changes one seat and exports that exact room with its models',async({page})=>{
   await page.goto('/concepts/?layout=long-supper&angle=tree-door&mode=3d');
   const canvas=page.locator('canvas[data-plan3d-canvas]');

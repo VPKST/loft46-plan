@@ -329,5 +329,7 @@ export const shots: Shot[] = [
     ],
     "fov": 75,
     "roll": 0
-  }
+  },
+  {id:'storage-wall',name:'Стена между тамбуром и нишей',source:'Снимок владельца',
+    position:[431,150,368],target:[431,150,10],fov:88,roll:0,aspect:.75}
 ];

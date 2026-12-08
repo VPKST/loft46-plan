@@ -3,6 +3,7 @@ import data from './photofits.json';
 import { economicalBanquet, economicalLounge, economicalSupper, economicalWorkshop } from './description';
 import { layouts } from './layouts';
 import { arrangement } from './zones';
+import { selectedStorage, storagePhotoForeground } from './wallStorage';
 import type { Config, TreePaint } from './types';
 
 export type PhotoFit = (typeof data.photos)[number];
@@ -17,6 +18,11 @@ export function photoURL(photo:PhotoFit,thumb=false){
 export function photoConfig(photo:PhotoFit, current:Config):Config {
   let proposed:Config;
   switch(photo.program){
+    case 'storage': {
+      const currentLayout=layouts.find(item=>item.id===current.layout)!;
+      proposed=storagePhotoForeground(currentLayout)?{...current,layout:'extend-bench',extended:false,changes:{}}:{...current,changes:{...current.changes}};
+      break;
+    }
     case 'long': proposed={layout:'long-supper',mode:'photo',angle:photo.angle,evening:false,extended:false,changes:{}};break;
     case 'dinner-new': proposed=economicalSupper('new');break;
     case 'dinner':
@@ -45,6 +51,9 @@ export function photoConfig(photo:PhotoFit, current:Config):Config {
   const trees=showTrees?(photo.trees??'full') as TreePaint:current.trees;
   const heatGuards=heatAngles.has(photo.angle)?Boolean(photo.guards):current.heatGuards;
   const nicheGrille=nicheAngles.has(photo.angle)?photo.grille!==false:current.nicheGrille;
+  const storage=photo.program==='storage'?photo.storage:selectedStorage(current);
+  if(storage && storage!=='none')proposed.changes['hall-storage']=storage;
+  else delete proposed.changes['hall-storage'];
   return {...proposed,trees,heatGuards,nicheGrille,mode:'photo',angle:photo.angle,evening:false,camera:undefined};
 }
 
@@ -55,6 +64,7 @@ const nicheAngles=new Set(['niche','kitchen-wide','from-entry']);
 // The angle rail is a lightweight navigation aid. A room-specific finish takes precedence.
 export function previewForAngle(angle:string,c:Config):PhotoFit {
   const options=photographs.filter(p=>p.angle===angle);
+  if(angle==='storage-wall')return options.find(p=>p.storage===selectedStorage(c))??options[0];
   const matching=options.filter(p=>(!treeAngles.has(angle)||(p.trees??'full')===(c.trees??'full'))
     &&(!heatAngles.has(angle)||Boolean(p.guards)===Boolean(c.heatGuards))
     &&(!nicheAngles.has(angle)||(p.grille!==false)===(c.nicheGrille!==false)));
@@ -70,6 +80,7 @@ function matches(photo:PhotoFit,c:Config):boolean {
   if(photo.program==='heat')return !c.shaded;
   const layout=layouts.find(l=>l.id===c.layout);
   if(!layout)return false;
+  if(photo.program==='storage')return photo.storage===selectedStorage(c)&&!storagePhotoForeground(layout);
   const program=photo.program;
   const dining=['dinner','dinner-new','mixed','banquet','work','long'].includes(program);
   const target=photoConfig(photo,c);

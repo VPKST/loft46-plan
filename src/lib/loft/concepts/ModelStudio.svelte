@@ -10,7 +10,8 @@
   import { shots } from '$lib/loft/concepts/shots';
   import { pieceById } from '$lib/loft/concepts/pieces';
   import { arrangement } from '$lib/loft/concepts/zones';
-  import { shellGeometry, measureRoute, changingGuests } from '$lib/loft/concepts/clearance';
+  import { shellGeometry, measureRoute, changingGuests, storageApproach } from '$lib/loft/concepts/clearance';
+  import { selectedStorage, storageChoices } from './wallStorage';
   import { itemOptions, fitIssue, validSelection } from '$lib/loft/concepts/selection';
   import { baseRoom, initialConfig, selectionParams, makeConcept, downloadProject } from '$lib/loft/concepts/project';
   import { previewForAngle,photoURL } from './photoAlbum';
@@ -28,6 +29,7 @@
   const layout=$derived(layouts.find(l=>l.id===c.layout)??layouts[0]),shot=$derived(shots.find(s=>s.id===c.angle)??shots[0]);
   const modelKey=$derived(JSON.stringify([c.layout,c.extended,Boolean(c.shaded),c.niche??null,c.trees??'full',Boolean(c.heatGuards),c.nicheGrille!==false,c.changes]));
   const result=$derived(arrangement(layout,c)), shell=$derived(base?shellGeometry(base.floors[0]):null);
+  const storageGap=$derived(shell?storageApproach(shell,result.places):null);
   const route=$derived(shell?measureRoute(shell,result.places):null);
   const guests=$derived(shell?changingGuests(shell,result.places):[]);
   const guestRoute=$derived(shell&&guests.length?measureRoute(shell,result.places,guests):route);
@@ -58,7 +60,7 @@
   const chairs=$derived(result.places.filter(p=>p.role==='chair'));
   const allSlots=$derived.by(()=>{
     const seen=new Set<string>();
-    const slots=result.places.filter(p=>p.role!=='chair'&&(p.options?.length!==1)).flatMap(p=>{
+    const slots=result.places.filter(p=>p.role!=='chair'&&p.role!=='storage'&&(p.options?.length!==1)).flatMap(p=>{
       const key=p.choiceKey??p.key;
       if(seen.has(key))return [];
       seen.add(key);
@@ -75,6 +77,7 @@
   const ready=$derived(!loading && project && frame===[project.id,shot.id,c.mode==='photo',c.evening,overview&&c.mode==='3d'].join('/'));
   function pickFurnishing(key:string){
     const picked=result.places.find(p=>p.key===key);
+    if(picked?.role==='storage'){document.getElementById('hall-storage')?.focus();return;}
     const target=picked?.choiceKey??picked?.key;
     if(target&&allSlots.some(p=>p.key===target)){slot=target;status='';}
   }
@@ -98,8 +101,14 @@
     const url=new URL(location.href);url.search=selectionParams(c).toString();replaceState(url,page.state);
   }
   function chooseLayout(id:string){
-    const l=layouts.find(x=>x.id===id);if(!l)return;
-    slot='table-1';overview=false;cameraReset++;update({layout:id,changes:{},extended:false,niche:undefined,camera:undefined});
+    if(!layouts.some(x=>x.id===id))return;
+    const storage=selectedStorage(c);
+    const changes:Config['changes']=storage==='none'?{}:{'hall-storage':storage};
+    const next={...c,layout:id,changes,extended:false,niche:undefined,camera:undefined};
+    const conflict=storage==='none'?'':objection(next);
+    slot='table-1';overview=false;cameraReset++;
+    update(conflict?{...next,changes:{}}:next);
+    if(conflict)status='Для этой расстановки стена освобождена. '+conflict;
   }
   function selectItem(id:string){
     const k=chosen.key, changes={...c.changes,[k]:id};
@@ -113,6 +122,15 @@
     return objection({...c,changes});
   }
   function chooseShot(id:string){overview=false;cameraReset++;update({angle:id,camera:undefined});}
+  function chooseStorage(select:HTMLSelectElement){
+    const changes={...c.changes};
+    if(select.value==='none')delete changes['hall-storage'];
+    else changes['hall-storage']=select.value;
+    const why=objection({...c,changes});
+    if(why){status=why;select.value=selectedStorage(c);return;}
+    overview=false;cameraReset++;
+    update({changes,angle:'storage-wall',camera:undefined});
+  }
   function switchMode(mode:Config['mode']){if(mode==='photo'){onPhoto(c);return;}overview=false;cameraReset++;update({mode,camera:undefined});}
   function toggleOverview(){overview=!overview;cameraReset++;update({camera:undefined});}
   async function share(){
@@ -199,6 +217,11 @@
     const next={...c,niche};const why=objection(next);
     if(why){status=why;e.currentTarget.value=c.niche??layout.niche;}else update({niche});
   }}>{#each Object.entries(nicheNames) as [id,name]}<option value={id}>{name}</option>{/each}</select>
+  <label for="hall-storage">Хранение между тамбуром и нишей</label>
+  <select id="hall-storage" value={selectedStorage(c)} onchange={e=>chooseStorage(e.currentTarget)}>
+    {#each Object.entries(storageChoices) as [id,label]}<option value={id}>{label}</option>{/each}
+  </select>
+  {#if storageGap}<p class="storage-gap">По плану перед фасадами свободно {storageGap.closed} см. С открытыми створками — {storageGap.open} см. Замер до ближайшего препятствия напротив с учётом отодвинутых стульев.</p>{/if}
   <label for="tree-paint">Стена над лавкой</label>
   <select id="tree-paint" value={c.trees??'full'} onchange={e=>update({trees:e.currentTarget.value as TreePaint})}>
     <option value="full">Деревья со стволами</option><option value="crowns">Только цветные кроны</option><option value="plain">Белая стена</option>
@@ -219,6 +242,7 @@
  </aside>
 </div></main>
 <style>
+ .storage-gap{margin:4px 0 12px;color:#4f6053;font-size:13px;line-height:1.4}
 .finish-toggles{display:grid;gap:6px;margin:.6rem 0}.finish-toggles label{display:flex;align-items:center;gap:7px;line-height:1.35}.finish-toggles input{flex:none}
 
 .gallerybar{display:flex;align-items:center;gap:8px;margin:2px 0 5px}

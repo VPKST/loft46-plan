@@ -3,6 +3,8 @@ import type { Piece } from './types';
 
 /** Retail dimensions and made-to-measure allowances are kept distinct in each note. */
 export const zonePieces: Piece[] = [
+  {id:'triumph-low',name:'ARNIKA «Триумф» · меланж',kind:'sideboard',form:'triumph',width:159,depth:35,height:47,tone:'#c5bbb0',frame:'#a48b56',note:'Ширина 159 см, глубина 35 см и высота 47 см по карточке. Две откидные створки, открытая середина и металлические опоры. Для откидывания створки предварительно отведено 36 см.'},
+  {id:'used-walnut80',name:'ИКСЭС · шкаф 80 см, б/у',kind:'cabinet',form:'walnut-cupboard',width:80,depth:42,height:75,tone:'#d9c5aa',frame:'#805d45',note:'Артикул ТООР-240426. Габариты одного корпуса 80 × 42 × 75 см. В паре четыре распашные дверцы и столешница из двух частей. На открывание предусмотрено 40 см. У двух экземпляров сверяют оттенок, кромки и петли.'},
   {id:'hall-window-heat',name:'Конвектор под окном',kind:'fixture',form:'window-convector',width:91,depth:8.85,height:37,tone:'#c2c3bd',note:'Широкий прибор с горизонтальной полосой воздуховыпуска. Размер предварительный по снимку владельца.'},
   {id:'hall-side-heat',name:'Панель отопления слева от окна',kind:'fixture',form:'stone-heater',width:52,depth:8,height:32,tone:'#b6b7b0',note:'Отдельная светлая крапчатая панель на левой стене. Размер по фото, марка и тип не установлены.'},
   {id:'hall-crowns',name:'Роспись · только три кроны',kind:'fixture',form:'crowns',width:219,depth:.45,height:197,tone:'#7c8969'},

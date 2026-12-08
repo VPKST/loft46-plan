@@ -41,6 +41,17 @@ export function arrangement(layout:Layout,choice:Config) {
   }
   const changing=put('entry-stool','Место для переобувания',['stool-jer','saleev'],'stool-jer',175,248,0,0,'entry');
   changing.x=201-changing.piece.width/2;
+  // North wall facing the hall, with the entrance return on the left and the clay alcove on the right.
+  const storage = put('hall-storage','Хранение между тамбуром и нишей',
+    ['triumph-low','used-walnut80','none'],'none',431,0,180,0,'storage');
+  storage.y = 12 + storage.piece.depth / 2;
+  storage.pullY = 36;
+  if (!storage.hidden && storage.piece.id === 'used-walnut80') {
+    storage.x -= storage.piece.width / 2;
+    storage.pullY = storage.piece.width / 2;
+    result.places.push({...storage, key:'hall-storage-right', choiceKey:'hall-storage',
+      name:'Второй шкаф у ниши', x:storage.x + storage.piece.width});
+  }
   if(niche==='lounge'){
     const sofa=put('niche-sofa','Диван в нише',['sofa-rimus','nasteka-used','favorit-used','sofa-hippo','sofa-mix'],'sofa-rimus',815,85,270,2,'niche');
     sofa.x=852-sofa.piece.depth/2;

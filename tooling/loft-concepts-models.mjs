@@ -610,6 +610,39 @@ for(const p of pieces) {
   else if(kind==='mat'){box(c,0,h/2,0,w,h,d,.4);const n=Math.floor(w/3);for(let j=0;j<n;j++)box(f,(j+.5-n/2)*w/n,h*.8,0,.3,h*.4,d*.97);}
   else if(kind==='hooks'){box(f,0,h*.54,d*.18,w,h*.64,d*.31,1);for(let i=0;i<5;i++){const n=5,x=(i+.5-n/2)*w/n;post(c,x,h*.42,d*.15,x,h*.52,-d*.40,.7);post(c,x,h*.52,-d*.40,x,h*.73,-d*.45,.7);}}
   else if (kind === 'mirror') mirror();
+  else if (form === 'triumph') {
+    const foot = 9, panel = 1.6, third = w / 3, mid = (h + foot) / 2;
+    for (const x of [-w / 2 + 3, w / 2 - 3]) for (const z of [-d / 2 + 3, d / 2 - 3]) {
+      box(f,x,foot/2,z,2.1,foot,2.1,.2,0,true);
+    }
+    box('#635b4d',0,foot/2,d*.25,1.8,foot,1.8);
+    for (const y of [foot + panel/2, h - panel/2]) box(c,0,y,0,w,panel,d,.15);
+    box(c,0,mid,d/2-panel/2,w-panel*2,h-foot-panel*2,panel);
+    for (const x of [-w/2+panel/2,-third/2,third/2,w/2-panel/2]) box(c,x,mid,0,panel,h-foot-panel*2,d);
+    box(c,0,mid,0,third-panel,panel,d-1);
+    for (const side of [-1,1]) {
+      const x = side*third, face = -d/2;
+      box(c,x,mid,face+.7,third-1,h-foot-panel*2-1,1.4,.15);
+      for (let rib=0;rib<22;rib++) {
+        const offset=(rib+.5)*third/22-third/2;
+        if(Math.abs(offset)<5.4)continue;
+        box(c,x+offset,mid,face-.15,1.5,h-foot-panel*2-1,.5,.13);
+      }
+      box(f,x,h-5,face-.8,4.4,1.1,1.5,.2,0,true);
+    }
+  }
+  else if (form === 'walnut-cupboard') {
+    const foot=3.7,top=2.5;
+    for(const x of [-w/2+3.5,w/2-3.5])for(const z of [-d/2+3.2,d/2-3.2]){
+      box('#76736a',x,foot/2,z,5.2,foot,5,.25,0,true);
+    }
+    box(f,0,(h+foot)/2,.7,w,h-foot,d-1.4,.2);
+    box(f,0,h-top/2,0,w,top,d,.6);
+    for (const side of [-1,1]) {
+      box(c,side*(w/4-.4),(foot+h-top)/2,-d/2+.5,w/2-2.2,h-foot-top-2,1.3,.15);
+      box('#b7b7b1',side*12,h-11,-d/2-.65,11,.95,1.7,.22,0,true);
+    }
+  }
   else if (kind === 'wardrobe' || kind === 'cabinet' && form === 'mirrored') {
     const mirrored = form === 'mirrored', base = mirrored ? 0 : 6;
     if(base) box(f,0,base/2,.4,w-2,base,d-1,.35);

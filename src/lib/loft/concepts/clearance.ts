@@ -59,6 +59,20 @@ export type Shell = ReturnType<typeof shellGeometry>;
 export function obstacles(places:Placement[]):Box[] {
   return places.filter(p=>!p.hidden&&p.elevation<115 && !['bench','mat','wall','finish'].includes(p.role)).map(p=>({...swept(p),id:p.key,name:p.name}));
 }
+
+/** Free depth perpendicular to the cabinet fronts, over the whole width of the run. */
+export function storageApproach(shell:Shell,places:Placement[]) {
+  const units=places.filter(p=>p.role==='storage'&&!p.hidden);
+  if(!units.length)return null;
+  const left=Math.min(...units.map(p=>p.x-p.piece.width/2));
+  const right=Math.max(...units.map(p=>p.x+p.piece.width/2));
+  const face=units[0].y+units[0].piece.depth/2;
+  const ahead=[...shell.walls,...shell.leaves,...shell.solids,...obstacles(places)].filter(r=>
+    !units.some(p=>p.key===r.id) && r.x+r.w/2>left && r.x-r.w/2<right && r.y+r.h/2>face);
+  if(!ahead.length)return null;
+  const remaining=Math.max(0,Math.min(...ahead.map(r=>r.y-r.h/2))-face);
+  return {closed:Math.floor(remaining),open:Math.floor(Math.max(0,remaining-(units[0].pullY??0)))};
+}
 function intersectsDoorSweep(rect:Rect, arcs:Arc[]):boolean {
   return arcs.some(arc => {
     for(let step=0; step<=48; step++){

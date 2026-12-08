@@ -9,7 +9,7 @@ import { economicalSupper, economicalWorkshop, economicalLounge, readPreset } fr
 import { cameraParam, readCamera } from '$lib/loft/concepts/cameraLink';
 import { studioDoor, kitchenCounter, liningDepth } from '$lib/loft/concepts/roomFixtures';
 import { footprint } from '$lib/loft/concepts/placements';
-import { changingGuests, clashes, measureRoute, shellGeometry } from '$lib/loft/concepts/clearance';
+import { changingGuests, clashes, measureRoute, shellGeometry, storageApproach } from '$lib/loft/concepts/clearance';
 import { fitIssue, validSelection } from '$lib/loft/concepts/selection';
 import type { Config, Layout } from '$lib/loft/concepts/types';
 import type { Project } from '$lib/models/types';
@@ -21,6 +21,33 @@ const setup=(layout:Layout,changes:Partial<Config>={}):Config=>({
 });
 
 describe('the furnished loft',()=>{
+  it('keeps the two storage alternatives on the hall side and preserves each choice across views',()=>{
+    const layout=layouts.find(l=>l.id==='extend-bench')!,original=setup(layout);
+    const before=measureRoute(shell,arrangement(layout,original).places);
+    for(const [id,count,width,depth] of [['wall-storage-low',1,159,35],['wall-storage-pair',2,160,42]] as const){
+      const photo=photographs.find(p=>p.id===id)!;
+      const restored=readSelection(selectionParams(photoConfig(photo,original)));
+      const {choice,notice}=validSelection(layout,restored,shell);
+      expect(notice).toBe('');
+      expect(matchingPhoto(choice,null)?.id).toBe(id);
+      expect(previewForAngle('storage-wall',choice).id).toBe(id);
+      const {places}=arrangement(layout,choice),units=places.filter(p=>p.role==='storage'&&!p.hidden);
+      expect(units).toHaveLength(count);
+      expect(units.reduce((sum,p)=>sum+p.piece.width,0)).toBe(width);
+      expect(units.every(p=>p.angle===180&&p.piece.depth===depth&&p.y-depth/2===12)).toBe(true);
+      if(count===2)expect(units[1].x-units[0].x).toBe(units[0].piece.width);
+      expect(clashes(places,shell)).toEqual([]);
+      expect(measureRoute(shell,places).width).toBe(before.width);
+      const gap=storageApproach(shell,places)!;
+      expect(gap.open).toBeGreaterThan(90);
+      expect(gap.closed-gap.open).toBe(units[0].pullY);
+    }
+    const empty=photoConfig(photographs.find(p=>p.id==='wall-storage-empty')!,original);
+    expect(arrangement(layout,empty).places.some(p=>p.role==='storage'&&!p.hidden)).toBe(false);
+    expect(storageApproach(shell,arrangement(layout,empty).places)).toBeNull();
+    const crowded={...empty,layout:'salon'};
+    expect(matchingPhoto(crowded,null)).toBeNull();
+  });
   it('keeps straight dining axes and uses level front views for parallel comparisons',()=>{
     for(const layout of layouts){
       for(const p of arrangement(layout,setup(layout)).places){

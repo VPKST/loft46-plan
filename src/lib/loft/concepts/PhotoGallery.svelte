@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { products, photoURL, type PhotoFit } from './photoAlbum';
+  import { storageChoices } from './wallStorage';
   let {selected,photographs,choose,openModel}:{
     selected:PhotoFit|null;photographs:PhotoFit[];choose:(p:PhotoFit)=>void;openModel:(mode:'3d'|'plan')=>void;
   }=$props();
@@ -10,6 +11,12 @@
   const position=$derived(selected?photographs.findIndex(p=>p.id===selected?.id):-1);
   const related=$derived(selected?photographs.filter(p=>p.zone===selected?.zone):photographs);
   function select(photo:PhotoFit){message='';choose(photo);}
+  function variation(p:PhotoFit){
+    if(p.family==='storage-wall')return storageChoices[p.storage as keyof typeof storageChoices];
+    if(p.family==='heat-detail')return p.guards?'С экранами':'Открытые приборы';
+    if(p.family==='niche-detail')return p.grille?'С решёткой':'Открытые узлы';
+    return p.trees==='plain'?'Белая стена':p.trees==='crowns'?'Только кроны':'Со стволами';
+  }
   function step(n:number){select(photographs[(position+n+photographs.length)%photographs.length]);}
   async function share(){try{await navigator.clipboard.writeText(location.href);message='Ссылка на этот кадр скопирована.';}catch{message=location.href;}}
   async function save(){
@@ -51,7 +58,7 @@
     {#if selected}<aside>
       <p class="zone">{selected.zone}</p><h1>{selected.name}</h1><p class="intro">{selected.description}</p>
       {#if paired.length>1}<nav class="paired" aria-label="Варианты с одного ракурса">{#each paired as p}
-        <button aria-pressed={p.id===selected.id} onclick={()=>select(p)}>{p.family==='heat-detail'?(p.guards?'С экранами':'Открытые приборы'):p.family==='niche-detail'?(p.grille?'С решёткой':'Открытые узлы'):p.trees==='plain'?'Белая стена':p.trees==='crowns'?'Только кроны':'Со стволами'}</button>
+        <button aria-pressed={p.id===selected.id} onclick={()=>select(p)}>{variation(p)}</button>
       {/each}</nav>{/if}
       {#if selected.products.length}<h2>Предметы в кадре</h2><ul>{#each selected.products as id}{@const item=products[id]}<li><a href={item.url}>{item.name} ↗</a><small>{item.size}</small></li>{/each}</ul>{/if}
       {#if selected.note}<p class="measure">{selected.note}</p>{:else}<p class="measure">Масштаб привязан к размерам товаров и предварительному плану помещения. Для заказа мебели сверьте проходы и место установки на месте.</p>{/if}

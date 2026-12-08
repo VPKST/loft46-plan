@@ -3,7 +3,7 @@
   import { footprint } from './placements';
   import { swept, type Box, type Shell, type measureRoute } from './clearance';
   let { shell, places, seats, route, guests }:{guests:Box[];shell:Shell;places:Placement[];seats:Seating[];route:ReturnType<typeof measureRoute>}=$props();
-  const colors:Record<string,string>={table:'#b59167',chair:'#718263',bench:'#aa9b78',niche:'#cf987c',entry:'#a69c7b'};
+  const colors:Record<string,string>={table:'#b59167',chair:'#718263',bench:'#aa9b78',niche:'#cf987c',entry:'#a69c7b',storage:'#be9871'};
 </script>
 <figure>
  <svg viewBox="-20 -25 915 628" role="img" aria-label="Расстановка, посадка, двери, отодвинутые стулья и путь через кухню в санузел">
@@ -17,6 +17,10 @@
      {@const r=swept(p)}<rect x={r.x-r.w/2} y={r.y-r.h/2} width={r.w} height={r.h} fill="#b1b8a3" fill-opacity=".4" stroke="#778568" stroke-width="1.5" stroke-dasharray="4 3"><title>Выступ носков обуви до 30 см от стены</title></rect>
    {/each}
    {#each places.filter(p=>p.role==='chair') as p}{@const r=swept(p)}<rect x={r.x-r.w/2} y={r.y-r.h/2} width={r.w} height={r.h} fill="#b1b8a3" fill-opacity=".4" stroke="#778568" stroke-width="1.5" stroke-dasharray="4 3"/>{/each}
+   {#each places.filter(p=>p.role==='storage'&&!p.hidden) as p}
+     {@const r=footprint(p)}
+     <rect x={r.x-r.w/2} y={r.y+r.h/2} width={r.w} height={p.pullY} fill="#e1cfb1" fill-opacity=".4" stroke="#856a48" stroke-dasharray="4 3"><title>Место для открывания створок</title></rect>
+   {/each}
    {#each places.filter(p=>!p.hidden&&p.elevation<115&&p.role!=='finish'&&p.role!=='wall') as p}
     {@const r=footprint(p)}<rect x={r.x-r.w/2} y={r.y-r.h/2} width={r.w} height={r.h} rx={p.role==='chair'?6:2} fill={colors[p.role]??'#a9a58f'} stroke="#645c49" stroke-width="1.35"><title>{p.name} · {p.piece.name}</title></rect>
    {/each}
