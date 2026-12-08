@@ -195,7 +195,7 @@
   <nav class="shots" aria-label="Ракурсы фотографий" bind:this={rail}>{#each shots as s}<button class:chosen={c.angle===s.id} aria-pressed={c.angle===s.id} title={s.name} onclick={()=>chooseShot(s.id)}><img src={previewImage(s.id)} alt="" loading="lazy"/><span>{s.name}</span></button>{/each}</nav>
  </section>
  <aside>
-  <label for="layout">Расстановка</label><select id="layout" value={layout.id} onchange={e=>chooseLayout(e.currentTarget.value)}>{#each layouts as l}<option value={l.id}>{l.name}</option>{/each}</select>
+  <label for="layout">Расстановка</label><select id="layout" value={layout.id} onchange={e=>chooseLayout(e.currentTarget.value)}>{#each layouts as l}<option value={l.id}>{l.id===layout.id?currentTitle:l.name}</option>{/each}</select>
   <details class="quick-layouts"><summary>Бюджетные сочетания</summary><div class="preset">
     <button onclick={()=>openPreset(economicalSupper('used'),'chairs')}>Ужин у лавки · стулья б/у</button>
     <button onclick={()=>openPreset(economicalSupper(),'chairs')}>Ужин у лавки · новые стулья</button>

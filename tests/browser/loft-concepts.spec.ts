@@ -89,6 +89,7 @@ test('the vestibule camera shows the room from a budget preset while the front d
   const view=page.locator('canvas[data-plan3d-canvas]');
   await expect(view).toHaveAttribute('data-studio-frame',/\/entry\/false\/false\/false\/true/,{timeout:45_000});
   await expect(page.locator('#layout')).toHaveValue('reception');
+  await expect(page.locator('#layout option:checked')).toHaveText('Ужин у лавки и кофе');
   const tonalRange=await view.evaluate(canvas=>{
     const sample=document.createElement('canvas');
     sample.width=36;sample.height=48;
