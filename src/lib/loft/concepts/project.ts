@@ -30,12 +30,20 @@ export async function makeConcept(layout:Layout,c:Config,places:Placement[]){
   const pkg=project.projectPackage!;
   const floor=project.floors[0];
   floor.doors=floor.doors.map(studioDoor);
-  floor.furniture=floor.furniture.filter(item=>!['entry-slats-two','entry-mirror'].includes(item.id));
+  floor.furniture=floor.furniture.filter(item=>!['entry-slats-two','entry-mirror'].includes(item.id) && !(item.id==='tree-mural' && c.trees==='plain'));
   const visible = places.filter(item => !item.hidden);
   const unique=new Set(visible.map(p=>'lc-'+p.piece.id));
   const fixedModels:Record<string,string>={'olive-sink':'existing-kitchen','upper-cupboard':'existing-upper','fridge':'existing-tall','kitchen-backsplash':'existing-splash',
     'bath-vanity':'existing-vanity','wc-west':'existing-clay-end','wc-east':'existing-clay-end','wc-south':'existing-clay-side','wc-door-lining':'existing-clay-door'};
-  for(const id of [...Object.values(fixedModels),'existing-wc-feed','existing-wc-vent','existing-vanity-feed'])unique.add('lc-'+id);
+  fixedModels['niche-floor']='niche-vinyl';
+  if(c.trees==='crowns')fixedModels['tree-mural']='hall-crowns';
+  const fittings:[string,number,number,number,number][]=[
+    ['existing-wc-feed',853,459,1,90],['existing-wc-vent',858,504,227,270],
+    ['existing-vanity-feed',sinkFeed.x,sinkFeed.y,sinkFeed.elevation,0],
+    ['niche-fittings',855,188,183,90]
+  ];
+  if(c.nicheGrille!==false)fittings.push(['niche-access',851.4,188,180.7,90]);
+  for(const id of [...Object.values(fixedModels),...fittings.map(f=>f[0])])unique.add('lc-'+id);
   const models=defs.filter(d=>unique.has(d.id));
   if(models.length!==unique.size)throw Error('Одной из моделей нет в каталоге');
   const sources=await Promise.all(models.map(d=>encodedAsset(d.assetName)));
@@ -53,28 +61,40 @@ export async function makeConcept(layout:Layout,c:Config,places:Placement[]){
     const fixed=fixedModels[item.id];
     if(fixed){
       item.customModelId='lc-'+fixed;
+      if(item.id==='niche-floor'){
+        delete item.color;
+        item.elevation=1.8;
+        item.sourceCategory='Моющееся ПВХ-покрытие в нише';
+      }
+      if(item.id==='tree-mural')item.sourceCategory='Три цветные кроны над лавкой';
       if(pieceById[fixed].note)item.details={...item.details,note:pieceById[fixed].note};
       item.height=pieceById[fixed].height;
       if(item.id==='upper-cupboard')item.elevation=kitchenCounter.upperBottom;
       if(item.id==='kitchen-backsplash')delete item.color;
     }
   }
-  for(const [id,x,y,elevation] of [
-    ['existing-wc-feed',853,459,1],
-    ['existing-wc-vent',858,504,227],
-    ['existing-vanity-feed',sinkFeed.x,sinkFeed.y,sinkFeed.elevation]
-  ] as const){
+  for(const [id,x,y,elevation,rotation] of fittings){
     const a=pieceById[id];
     floor.furniture.push({id,catalogId:'imported_object',customModelId:'lc-'+id,sourceCategory:a.name,
-      position:{x,y},rotation:id==='existing-vanity-feed'?0:id==='existing-wc-vent'?270:90,elevation,width:a.width,height:a.height,depth:a.depth,
+      position:{x,y},rotation,elevation,width:a.width,height:a.height,depth:a.depth,
       scale:{x:1,y:1,z:1},details:{note:a.note}});
   }
   for(const p of visible){const a=p.piece;
     const item:FurnitureItem={id:'option-'+p.key,catalogId:'imported_object',customModelId:'lc-'+a.id,sourceCategory:p.name+' · '+a.name,position:{x:p.x,y:p.y},rotation:p.angle,elevation:p.elevation,width:a.width,height:a.height,depth:a.depth,scale:{x:1,y:1,z:1},details:{note:a.note??a.name}};
     floor.furniture.push(item);
   }
+  // Replacing fixtures can otherwise leave two definitions for every fitted appliance in the export.
+  const usedModels=new Set(project.floors.flatMap(f=>f.furniture.map(item=>item.customModelId)));
+  const definitionsBefore=project.customModels??[];
+  project.customModels=definitionsBefore.filter(d=>usedModels.has(d.id));
+  const retainedFiles=new Set(project.customModels.map(d=>d.assetName));
+  for(const d of definitionsBefore){
+    if(retainedFiles.has(d.assetName))continue;
+    delete pkg.assets['assets/'+d.assetName];
+    if(project.attachmentNames)delete project.attachmentNames[d.assetName];
+  }
   // An editable copy is keyed by its furnishing choices. Lighting and camera are viewing preferences.
-  const signature=JSON.stringify(['studio-4',layout.id,c.extended,Boolean(c.shaded),c.niche??layout.niche,Object.entries(c.changes).sort()]);
+  const signature=JSON.stringify(['studio-6',layout.id,c.extended,Boolean(c.shaded),c.niche??layout.niche,c.trees??'full',Boolean(c.heatGuards),c.nicheGrille!==false,Object.entries(c.changes).sort()]);
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(signature));const short=Array.from(new Uint8Array(hash).slice(0,7),n=>n.toString(16).padStart(2,'0')).join('');
   project.id='loft46-concept-'+short;project.name='Лофт 46 · '+roomTitle(layout,c);project.description=roomDescription(layout,c,places)+' Габариты помещения предварительные. Геометрия предметов — размерная визуализация выбранных исполнений.';
   project.updatedAt=new Date();

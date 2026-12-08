@@ -39,7 +39,6 @@ export function arrangement(layout:Layout,choice:Config) {
     put('entry-shoes-spare','Полки под крючками',['shoe-metal'],'shoe-metal',99,253,0,0,'entry');
     if(mirror.piece.id==='mirror-horizontal')result.issues.push('Пенал закрывает край горизонтального зеркала на северной стене тамбура.');
   }
-  put('entry-mat','Коврик у входа',['mat-grey'],'mat-grey',56,147,90,0,'mat');
   const changing=put('entry-stool','Место для переобувания',['stool-jer','saleev'],'stool-jer',175,248,0,0,'entry');
   changing.x=201-changing.piece.width/2;
   if(niche==='lounge'){
@@ -116,6 +115,10 @@ export function arrangement(layout:Layout,choice:Config) {
     const hang=Math.min(lamp.piece.height,top-221);
     lamp.piece={...lamp.piece,height:hang};
     lamp.elevation=top-hang-1;
+  }
+  if(choice.heatGuards){
+    put('guard-window','Ограждение под окном',['guard-window'],'guard-window',21.5,422,270,5,'guard');
+    put('guard-side','Экран на левой стене',['guard-side'],'guard-side',77,548,180,13.5,'guard');
   }
   const singleItems=new Set<string>();
   for(const {piece,hidden} of result.places){

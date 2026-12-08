@@ -108,6 +108,7 @@ export function clashes(places:Placement[], shell:Shell):string[] {
   for(let i=0;i<rects.length;i++){
     const r=rects[i],p=places.find(o=>o.key===r.id)!;
     for(const s of [...shell.walls,...shell.leaves,...shell.solids]){
+      if((p.key==='guard-window'&&s.id==='radiator-window')||(p.key==='guard-side'&&s.id==='radiator-end'))continue;
       if(intersection(r,s,0.8))results.add(p.name+' пересекает '+s.name+'.');
     }
     if(intersectsDoorSweep(r,shell.arcs))results.add('Открывающееся полотно задевает '+p.name.toLowerCase()+'.');

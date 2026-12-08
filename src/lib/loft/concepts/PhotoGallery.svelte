@@ -6,6 +6,7 @@
   }=$props();
   let pinned=$state.raw<PhotoFit|null>(null),message=$state(''),photoElement=$state<HTMLImageElement>();
   const zones=$derived([...new Set(photographs.map(p=>p.zone))]);
+  const paired=$derived(selected?.family?photographs.filter(p=>p.family===selected?.family):[]);
   const position=$derived(selected?photographs.findIndex(p=>p.id===selected?.id):-1);
   const related=$derived(selected?photographs.filter(p=>p.zone===selected?.zone):photographs);
   const imageURL=(p:PhotoFit,thumb=false)=>asset(('loft/concepts/photos/'+(thumb?'thumbs/':'')+p.id+'.webp') as 'loft/concepts/photos/kitchen.webp');
@@ -50,14 +51,21 @@
     </section>
     {#if selected}<aside>
       <p class="zone">{selected.zone}</p><h1>{selected.name}</h1><p class="intro">{selected.description}</p>
+      {#if paired.length>1}<nav class="paired" aria-label="Варианты с одного ракурса">{#each paired as p}
+        <button aria-pressed={p.id===selected.id} onclick={()=>select(p)}>{p.family==='heat-detail'?(p.guards?'С экранами':'Открытые приборы'):p.family==='niche-detail'?(p.grille?'С решёткой':'Открытые узлы'):p.trees==='plain'?'Белая стена':p.trees==='crowns'?'Только кроны':'Со стволами'}</button>
+      {/each}</nav>{/if}
       {#if selected.products.length}<h2>Предметы в кадре</h2><ul>{#each selected.products as id}{@const item=products[id]}<li><a href={item.url}>{item.name} ↗</a><small>{item.size}</small></li>{/each}</ul>{/if}
       {#if selected.note}<p class="measure">{selected.note}</p>{:else}<p class="measure">Масштаб привязан к размерам товаров и предварительному плану помещения. Для заказа мебели сверьте проходы и место установки на месте.</p>{/if}
+      {#if selected.zone==='Ниша'}<p class="extra"><a href={products['pvc-planks'].url}>Альтернатива рулону · клеевые планки ↗</a></p><p class="extra"><a href={products['era-hatch'].url}>Для доступа к счётчикам · ревизионная дверца ↗</a></p>{/if}
+      {#if selected.angle==='heaters'}<p class="extra"><a href={products['bastion-guard'].url}>Запросить ограждение по чертежу в России ↗</a></p>{/if}
       <div class="actions"><button class="primary" onclick={()=>openModel('3d')}>Открыть в 3D</button><button onclick={()=>openModel('plan')}>План с размерами</button><button onclick={share}>Ссылка на кадр</button></div>
     </aside>{/if}
     {#if message}<p class="status" role="status">{message}</p>{/if}
   </div>
 </main>
 <style>
+  .paired{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 17px}.paired button{font-size:13px}.paired button[aria-pressed=true]{background:#e2eadb;border-color:#637b65}.extra a{color:inherit;font-size:13px}
+
   .album{--ink:#283c30;--muted:#5e6b60;--line:#cfd6cb;--paper:#f8f8f3;min-height:100dvh;background:var(--paper);color:var(--ink);font:15px/1.48 system-ui,-apple-system,Arial,sans-serif;color-scheme:light}
   header,.toolbar,.counter,.photo-tools,.modes,.zones,.actions{display:flex;align-items:center}
   header{height:61px;padding:0 clamp(14px,3vw,48px);gap:14px;background:#fffefa;border-bottom:1px solid var(--line)}

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { layouts } from '$lib/loft/concepts/layouts';
+import { photographs, matchingPhoto, photoConfig, previewForAngle } from '$lib/loft/concepts/photoAlbum';
+import { readSelection, selectionParams } from '$lib/loft/concepts/configUrl';
 import { shots } from '$lib/loft/concepts/shots';
 import { arrangement } from '$lib/loft/concepts/zones';
 import { economicalSupper, economicalWorkshop, economicalLounge, readPreset } from '$lib/loft/concepts/description';
@@ -19,6 +21,35 @@ const setup=(layout:Layout,changes:Partial<Config>={}):Config=>({
 });
 
 describe('the furnished loft',()=>{
+  it('keeps straight dining axes and uses level front views for parallel comparisons',()=>{
+    for(const layout of layouts){
+      for(const p of arrangement(layout,setup(layout)).places){
+        if(p.piece.kind==='table'||p.piece.kind==='desk')expect(p.angle%90).toBe(0);
+      }
+    }
+    for(const shot of shots){
+      expect(shot.roll??0).toBe(0);
+      expect(previewForAngle(shot.id,setup(layouts[0])).angle).toBe(shot.id);
+    }
+    for(const id of ['bench-front','kitchen-wide','niche','window-table','window-close','window-wide']){
+      const shot=shots.find(s=>s.id===id)!;
+      expect(shot.position[1]).toBe(shot.target[1]);
+      expect(shot.position[2]).toBe(shot.target[2]);
+    }
+  });
+  it('retains the chosen paint, access grille and heater guards when a photo link is reopened',()=>{
+    for(const photo of photographs){
+      const choice=photoConfig(photo,setup(layouts[0]));
+      expect(matchingPhoto(readSelection(selectionParams(choice)),photo.id)?.id).toBe(photo.id);
+    }
+    const heat=photoConfig(photographs.find(p=>p.id==='heat-guards')!,setup(layouts[0]));
+    const pieces=arrangement(layouts.find(l=>l.id===heat.layout)!,heat).places;
+    expect(pieces.filter(p=>p.role==='guard')).toHaveLength(2);
+    expect(clashes(pieces,shell)).toEqual([]);
+    expect(pieces.some(p=>p.key==='entry-mat')).toBe(false);
+    const fixed=room.floors[0].furniture;
+    expect(fixed.find(p=>p.id==='radiator-window')?.customModelId).not.toBe(fixed.find(p=>p.id==='radiator-end')?.customModelId);
+  });
   it('round-trips an orbit camera and drops corrupt or degenerate links',()=>{
     const saved={kind:'orbit' as const,section:false,eye:[-56.57,420,187] as [number,number,number],target:[405,134,289] as [number,number,number],fov:48.2};
     expect(readCamera(cameraParam(saved)!)).toEqual(saved);

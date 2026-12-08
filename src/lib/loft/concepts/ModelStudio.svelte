@@ -13,7 +13,8 @@
   import { shellGeometry, measureRoute, changingGuests } from '$lib/loft/concepts/clearance';
   import { itemOptions, fitIssue, validSelection } from '$lib/loft/concepts/selection';
   import { baseRoom, initialConfig, selectionParams, makeConcept, downloadProject } from '$lib/loft/concepts/project';
-  import type { Config, Niche } from '$lib/loft/concepts/types';
+  import { previewForAngle } from './photoAlbum';
+  import type { Config, Niche, TreePaint } from '$lib/loft/concepts/types';
   import type { StudioView } from '$lib/loft/concepts/photographicView';
   import type { StudioCamera } from '$lib/loft/concepts/cameraLink';
   import InstallationDetails from '$lib/loft/concepts/InstallationDetails.svelte';
@@ -25,7 +26,7 @@
   let liveViewer=$state<ViewerExports>();
   let mounted=$state(false),loading=$state(true),error=$state(''),status=$state(''),slot=$state('table-1'),overview=$state(false);
   const layout=$derived(layouts.find(l=>l.id===c.layout)??layouts[0]),shot=$derived(shots.find(s=>s.id===c.angle)??shots[0]);
-  const modelKey=$derived(JSON.stringify([c.layout,c.extended,Boolean(c.shaded),c.niche??null,c.changes]));
+  const modelKey=$derived(JSON.stringify([c.layout,c.extended,Boolean(c.shaded),c.niche??null,c.trees??'full',Boolean(c.heatGuards),c.nicheGrille!==false,c.changes]));
   const result=$derived(arrangement(layout,c)), shell=$derived(base?shellGeometry(base.floors[0]):null);
   const route=$derived(shell?measureRoute(shell,result.places):null);
   const guests=$derived(shell?changingGuests(shell,result.places):[]);
@@ -69,7 +70,7 @@
   const options=$derived(chosen?itemOptions(chosen).map(id=>pieceById[id]).filter(Boolean):[]);
   const activeItem=$derived(chosen?.hidden?'none':chosen?.piece.id);
   const mayRemove=$derived(chosen?.options?.includes('none')??false);
-  const plate=(s:string)=>asset(('loft/concepts/plates/'+s+'.webp') as 'loft/concepts/plates/bench-wide.webp');
+  const thumbnail=(angle:string)=>asset(('loft/concepts/photos/thumbs/'+previewForAngle(angle,c).id+'.webp') as 'loft/concepts/photos/thumbs/kitchen.webp');
   let frame=$state('');
   const ready=$derived(!loading && project && frame===[project.id,shot.id,c.mode==='photo',c.evening,overview&&c.mode==='3d'].join('/'));
   function pickFurnishing(key:string){
@@ -77,14 +78,14 @@
     const target=picked?.choiceKey??picked?.key;
     if(target&&allSlots.some(p=>p.key===target)){slot=target;status='';}
   }
-  const studio=$derived<StudioView>({shot,plate:plate(shot.id),photo:false,evening:c.evening,
+  const studio=$derived<StudioView>({shot,plate:'',photo:false,evening:c.evening,
     overview:overview&&c.mode==='3d',savedCamera:c.camera,reset:cameraReset,onPick:pickFurnishing,onReady:painted});
   const loose=$derived(result.places.filter(p=>p.role==='niche'&&(p.piece.kind==='armchair'||p.piece.kind==='sofa')).reduce((n,p)=>n+(p.piece.kind==='sofa'?2:1),0));
   const measurements=(id:string)=>{const a=pieceById[id];return a?((a.lengthOpen?a.width+'–'+a.lengthOpen:a.width)+' × '+a.depth+' × '+a.height+' см').replaceAll('.',','):'';};
   let memo=new Map<string,string>();
   function objection(next:Config){
     if(!shell)return '';
-    const key=JSON.stringify([next.layout,next.extended,next.niche??null,next.changes]);if(memo.has(key))return memo.get(key)!;
+    const key=JSON.stringify([next.layout,next.extended,next.niche??null,Boolean(next.heatGuards),next.changes]);if(memo.has(key))return memo.get(key)!;
     const issue=fitIssue(layouts.find(l=>l.id===next.layout)!,next,shell);
     if(memo.size>180)memo.clear();memo.set(key,issue);return issue;
   }
@@ -147,7 +148,7 @@
   }
   $effect(()=>{
     const key=modelKey;if(!mounted||!base||c.mode!=='3d')return;
-    const [id,extended,shaded,niche,changes]=JSON.parse(key);const choice={...initialConfig(),layout:id,extended,shaded,niche:niche??undefined,changes};
+    const [id,extended,shaded,niche,trees,heatGuards,nicheGrille,changes]=JSON.parse(key);const choice={...initialConfig(),layout:id,extended,shaded,niche:niche??undefined,trees,heatGuards,nicheGrille,changes};
     const l=layouts.find(l=>l.id===id)!;const a=arrangement(l,choice);let current=true;
     loading=true;error='';
     void Promise.all([makeConcept(l,choice,a.places),import('$lib/components/viewer3d/ThreeViewer.svelte')]).then(([p,m])=>{if(!current)return;Viewer=m.default;loadProject(p);project=p;loading=false;}).catch(e=>{if(current){error=e.message;loading=false;}});
@@ -176,7 +177,7 @@
   <div class="gallerybar"><label for="shot">Ракурс</label><select id="shot" value={shot.id} onchange={e=>chooseShot(e.currentTarget.value)}>{#each shots as s}<option value={s.id}>{s.name} · {s.source}</option>{/each}</select>
    <div class="step"><button aria-label="Предыдущий ракурс" onclick={()=>stepShot(-1)}>‹</button><button aria-label="Следующий ракурс" onclick={()=>stepShot(1)}>›</button></div>
   </div>
-  <nav class="shots" aria-label="Ракурсы модели" bind:this={rail}>{#each shots as s}<button class:chosen={c.angle===s.id} aria-pressed={c.angle===s.id} title={s.name} onclick={()=>chooseShot(s.id)}><img src={plate(s.id)} alt="" loading="lazy"/><span>{s.name}</span></button>{/each}</nav>
+  <nav class="shots" aria-label="Ракурсы модели" bind:this={rail}>{#each shots as s}<button class:chosen={c.angle===s.id} aria-pressed={c.angle===s.id} title={s.name} onclick={()=>chooseShot(s.id)}><img src={thumbnail(s.id)} alt="" loading="lazy"/><span>{s.name}</span></button>{/each}</nav>
  </section>
  <aside>
   <label for="layout">Расстановка</label><select id="layout" value={layout.id} onchange={e=>chooseLayout(e.currentTarget.value)}>{#each layouts as l}<option value={l.id}>{l.id===layout.id?currentTitle:l.name}</option>{/each}</select>
@@ -198,6 +199,14 @@
     const next={...c,niche};const why=objection(next);
     if(why){status=why;e.currentTarget.value=c.niche??layout.niche;}else update({niche});
   }}>{#each Object.entries(nicheNames) as [id,name]}<option value={id}>{name}</option>{/each}</select>
+  <label for="tree-paint">Стена над лавкой</label>
+  <select id="tree-paint" value={c.trees??'full'} onchange={e=>update({trees:e.currentTarget.value as TreePaint})}>
+    <option value="full">Деревья со стволами</option><option value="crowns">Только цветные кроны</option><option value="plain">Белая стена</option>
+  </select>
+  <div class="finish-toggles">
+    <label><input type="checkbox" checked={Boolean(c.heatGuards)} onchange={e=>update({heatGuards:e.currentTarget.checked})}/> Примерить экраны на оба прибора отопления</label>
+    <label><input type="checkbox" checked={c.nicheGrille!==false} onchange={e=>update({nicheGrille:e.currentTarget.checked})}/> Примерить съёмную решётку вверху ниши</label>
+  </div>
   <label for="item">Что заменить</label>
   <select id="item" value={chosen?.key??slot} onchange={e=>{slot=e.currentTarget.value;status='';}}>{#each allSlots as p}<option value={p.key}>{p.name}</option>{/each}</select>
   <div class="picks">{#each options as o}{@const why=blocked(o.id)}<button class:selected={activeItem===o.id} aria-pressed={activeItem===o.id} disabled={Boolean(why)&&activeItem!==o.id} onclick={()=>selectItem(o.id)}><img class="itemphoto" src={itemImage(o.id)} alt="" loading="lazy"/><span><b>{o.name}</b><small>{measurements(o.id)}</small>{#if why}<em>{why}</em>{/if}</span><strong aria-hidden="true">{activeItem===o.id?'✓':''}</strong></button>{/each}
@@ -210,6 +219,8 @@
  </aside>
 </div></main>
 <style>
+.finish-toggles{display:grid;gap:6px;margin:.6rem 0}.finish-toggles label{display:flex;align-items:center;gap:7px;line-height:1.35}.finish-toggles input{flex:none}
+
 .gallerybar{display:flex;align-items:center;gap:8px;margin:2px 0 5px}
 .gallerybar label{margin:0}.gallerybar select{width:auto;max-width:calc(100% - 110px);padding:4px 20px 4px 8px;font-size:12px}
 .step{display:flex;gap:4px;margin-left:auto}.step button{border:1px solid var(--line);border-radius:5px;width:32px;height:29px;font:21px/1 Georgia,serif;background:#fffef9}

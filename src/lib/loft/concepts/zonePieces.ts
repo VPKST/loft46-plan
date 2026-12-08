@@ -3,6 +3,14 @@ import type { Piece } from './types';
 
 /** Retail dimensions and made-to-measure allowances are kept distinct in each note. */
 export const zonePieces: Piece[] = [
+  {id:'hall-window-heat',name:'Конвектор под окном',kind:'fixture',form:'window-convector',width:91,depth:8.85,height:37,tone:'#c2c3bd',note:'Широкий прибор с горизонтальной полосой воздуховыпуска. Размер предварительный по снимку владельца.'},
+  {id:'hall-side-heat',name:'Панель отопления слева от окна',kind:'fixture',form:'stone-heater',width:52,depth:8,height:32,tone:'#b6b7b0',note:'Отдельная светлая крапчатая панель на левой стене. Размер по фото, марка и тип не установлены.'},
+  {id:'hall-crowns',name:'Роспись · только три кроны',kind:'fixture',form:'crowns',width:219,depth:.45,height:197,tone:'#7c8969'},
+  {id:'niche-vinyl',name:'Ниша · светлый ПВХ на отрез',kind:'fixture',form:'cut-vinyl',width:217,depth:204,height:.2,tone:'#b6aea2',note:'Условный контур с вырезами у косяков. Шаблон и состояние основания проверить на месте.'},
+  {id:'niche-fittings',name:'Два существующих узла вверху ниши',kind:'fixture',form:'niche-fittings',width:20,depth:3.5,height:14,tone:'#c5c6b8',note:'Место по фотографии. Назначение, количество выступающих частей и вылет установить на объекте.'},
+  {id:'niche-access',name:'Эскиз съёмной решётки в нише',kind:'fixture',form:'access-grille',width:20,depth:1.6,height:20,tone:'#b97858',note:'Вариант для подтверждённого вентиляционного проёма с достаточным живым сечением. Размер и цвет предварительные.'},
+  {id:'guard-window',name:'Примерка сетчатого ограждения под окном',kind:'fixture',form:'guard-wire',width:116.8,depth:20.3,height:55.9,tone:'#dddcd4',note:'Габарит по Aiano N-4N15-AIA для определённых моделей Nobo/Creda. Совместимость с прибором лофта не установлена.'},
+  {id:'guard-side',name:'Примерка металлического экрана на левой стене',kind:'fixture',form:'guard-panel',width:65,depth:11,height:37,tone:'#e1ddd2',note:'Ориентир по экрану ТеплЭко. До заказа сверить маркировку, размеры, крепления и доступ к управлению.'},
   {id:'moroko-used',name:'Мороко-Форд · белое кресло б/у',kind:'armchair',width:58,depth:46,height:76,seatHeight:44,tone:'#e2e8e2',frame:'#797c75',form:'split-bucket',note:'Габариты 58 × 46 × 76 см по карточке. По фронтальному фото шириной приняты 58 см. Моющееся жёсткое сиденье и четыре стальные опоры. Высота сиденья 44 см предварительная.'},
   {id:'family200',name:'Семья · дуб бунратти',kind:'table',width:150,lengthOpen:200,depth:80,height:78,tone:'#ac8a65',frame:'#71553e',form:'extend',note:'Вставка 50 см. По три взрослых вдоль кромки при длине 200 см.'},
   {id:'book130',name:'Олмеко · стол-книжка',kind:'table',width:130,depth:60,height:75.5,tone:'#c2b9a2',frame:'#b6aa90',form:'book',note:'Показано рабочее положение. Сложенные размеры в карточке противоречат друг другу.'},

@@ -17,8 +17,10 @@ export interface Layout {
   id: string; name: string; use: string; text: string; tables: TableSpot[];
   niche: Niche; entry: 'vertical' | 'horizontal' | 'niche'; hallLamp?: string; chair?: string;
 }
+export type TreePaint = 'full' | 'crowns' | 'plain';
 export interface Config {
   layout: string; angle: string; mode: 'photo' | '3d' | 'plan'; evening: boolean;
+  trees?:TreePaint; heatGuards?:boolean; nicheGrille?:boolean;
   extended: boolean; shaded?: boolean; entryGuests?: boolean; niche?: Niche; camera?:StudioCamera; changes: Record<string, string>;
 }
 export interface Placement { hidden?: boolean; key: string; name: string; piece: Piece; x: number; y: number; angle: number; elevation: number; role: string; table?: number; choiceKey?: string; options?: string[]; pullX?: number; pullY?: number }

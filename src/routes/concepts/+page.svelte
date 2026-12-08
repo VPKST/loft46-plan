@@ -21,6 +21,10 @@
     const q=new URLSearchParams(location.search);
     config=readSelection(q);
     if(!['layout','preset','angle','photo'].some(k=>q.has(k))&&config.mode==='photo')config={...config,angle:'kitchen'};
+    const direct=photographs.find(p=>p.id===q.get('photo'));
+    if(direct&&config.mode==='photo'&&[...q.keys()].every(k=>k==='photo'||k==='mode')){
+      config=photoConfig(direct,config);
+    }
     selected=matchingPhoto(config,q.get('photo'));
     if(config.mode!=='photo')void loadModel();
   }

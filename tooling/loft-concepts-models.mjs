@@ -9,6 +9,7 @@ import { kitchenCounter } from '../src/lib/loft/concepts/roomFixtures.ts';
 import { pieces } from '../src/lib/loft/concepts/pieces.ts';
 import { embedFinishes, finishFor } from './loft-materials.mjs';
 import { servingBoard, waterJug, napkinHolder } from './loft-serving-models.mjs';
+import { crownMural, hallFinish } from './loft-hall-finishes.mjs';
 import { loungeModel } from './loft-lounge-models.mjs';
 import { bathVanity, vanityFeed, warmTileModel } from './loft-washroom-models.mjs';
 
@@ -528,6 +529,7 @@ for(const p of pieces) {
   else if(kind==='panel'&&form==='bench-birch'){
     for(const sign of [-1,1])box(c,sign*w/4,h/2,0,w/2-.23,h,d,.24);
   }
+  else if(['stone-heater','window-convector','cut-vinyl','access-grille','guard-wire','guard-panel','niche-fittings'].includes(form))hallFinish(p,{box,add});
   else if(kind==='fixture'&&form==='vanity') bathVanity(p,{add,box,post,disc});
   else if(kind==='fixture'&&form==='vanity-feed') vanityFeed({add});
   else if(kind==='fixture'&&form==='sink') existingSink();
@@ -636,7 +638,8 @@ for(const p of pieces) {
   const rotate=new THREE.Matrix4().makeScale(scale.x,scale.y,scale.z).multiply(new THREE.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z));
   group.children.forEach(o=>o.geometry.applyMatrix4(rotate));group.name=p.name;
   const source=tiledSources[p.id];
-  const data=source?warmTileModel(Buffer.from(original.projectPackage.assets['assets/'+source],'base64')):
+  const data=form==='crowns'?crownMural(Buffer.from(original.projectPackage.assets['assets/painted-trees.glb'],'base64'),await readFile('tooling/loft-assets/painted-crowns.png')):
+    source?warmTileModel(Buffer.from(original.projectPackage.assets['assets/'+source],'base64')):
     embedFinishes(Buffer.from(await new GLTFExporter().parseAsync(group,{binary:true})));
   const assetName='lc-'+p.id+'.glb';await writeFile(out+'/'+assetName,data);
   defs.push({id:'lc-'+p.id,name:p.name,assetName,sourceFilename:assetName,sha256:createHash('sha256').update(data).digest('hex'),byteLength:data.length,width:w,height:h,depth:d});

@@ -2,7 +2,7 @@ import data from './photofits.json';
 import { economicalBanquet, economicalLounge, economicalSupper, economicalWorkshop } from './description';
 import { layouts } from './layouts';
 import { arrangement } from './zones';
-import type { Config } from './types';
+import type { Config, TreePaint } from './types';
 
 export type PhotoFit = (typeof data.photos)[number];
 export const photographs = data.photos;
@@ -18,6 +18,7 @@ export function photoConfig(photo:PhotoFit, current:Config):Config {
       proposed=economicalSupper('used');
       if(photo.program==='mixed')proposed.changes['chair-1-3']='ridberg-used';
       break;
+    case 'heat':
     case 'banquet': proposed=economicalBanquet();break;
     case 'lounge': proposed=economicalLounge();break;
     case 'work': proposed=economicalWorkshop();break;
@@ -34,12 +35,33 @@ export function photoConfig(photo:PhotoFit, current:Config):Config {
       if(photo.program==='wash')Object.assign(changes,{'wc-mirror':'mixline','wc-pipes':'screen-pipes','wc-drain':'screen-drain','wc-supply':'screen-supply','wc-boiler':'screen-boiler'});
     }
   }
-  return {...proposed,mode:'photo',angle:photo.angle,evening:false,camera:undefined};
+  const showTrees=treeAngles.has(photo.angle);
+  const trees=showTrees?(photo.trees??'full') as TreePaint:current.trees;
+  const heatGuards=heatAngles.has(photo.angle)?Boolean(photo.guards):current.heatGuards;
+  const nicheGrille=nicheAngles.has(photo.angle)?photo.grille!==false:current.nicheGrille;
+  return {...proposed,trees,heatGuards,nicheGrille,mode:'photo',angle:photo.angle,evening:false,camera:undefined};
+}
+
+const treeAngles=new Set(['bench-front','bench-wide','kitchen-wide','tree-door','from-entry','entry']);
+const heatAngles=new Set(['heaters','window-table','window-close','window-wide']);
+const nicheAngles=new Set(['niche','kitchen-wide','from-entry']);
+
+// The angle rail is a lightweight navigation aid. A room-specific finish takes precedence.
+export function previewForAngle(angle:string,c:Config):PhotoFit {
+  const options=photographs.filter(p=>p.angle===angle);
+  const matching=options.filter(p=>(!treeAngles.has(angle)||(p.trees??'full')===(c.trees??'full'))
+    &&(!heatAngles.has(angle)||Boolean(p.guards)===Boolean(c.heatGuards))
+    &&(!nicheAngles.has(angle)||(p.grille!==false)===(c.nicheGrille!==false)));
+  return matching.find(p=>angle==='kitchen-wide'&&p.program===(c.niche??layouts.find(l=>l.id===c.layout)?.niche))??matching[0]??options[0];
 }
 
 // Match what can be seen in this photograph. An edit in a different room has no effect on a kitchen close-up.
 function matches(photo:PhotoFit,c:Config):boolean {
   if(c.angle!==photo.angle||c.evening)return false;
+  if(treeAngles.has(c.angle)&&(photo.trees??'full')!==(c.trees??'full'))return false;
+  if(heatAngles.has(c.angle)&&Boolean(photo.guards)!==Boolean(c.heatGuards))return false;
+  if(nicheAngles.has(c.angle)&&(photo.grille!==false)!==(c.nicheGrille!==false))return false;
+  if(photo.program==='heat')return !c.shaded;
   const layout=layouts.find(l=>l.id===c.layout);
   if(!layout)return false;
   const program=photo.program;
