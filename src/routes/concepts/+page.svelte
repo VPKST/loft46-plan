@@ -6,7 +6,7 @@
   import type { Project } from '$lib/models/types';
   import { loadProject } from '$lib/stores/project';
   import { layouts } from '$lib/loft/concepts/layouts';
-  import { nicheNames, roomTitle, roomDescription, economicalSupper, economicalWorkshop, economicalLounge } from '$lib/loft/concepts/description';
+  import { nicheNames, roomTitle, roomDescription, economicalSupper, economicalBanquet, economicalWorkshop, economicalLounge } from '$lib/loft/concepts/description';
   import { shots } from '$lib/loft/concepts/shots';
   import { pieceById } from '$lib/loft/concepts/pieces';
   import { arrangement } from '$lib/loft/concepts/zones';
@@ -199,6 +199,7 @@
   <details class="quick-layouts"><summary>Бюджетные сочетания</summary><div class="preset">
     <button onclick={()=>openPreset(economicalSupper('used'),'chairs')}>Ужин у лавки · стулья б/у</button>
     <button onclick={()=>openPreset(economicalSupper(),'chairs')}>Ужин у лавки · новые стулья</button>
+    <button onclick={()=>openPreset(economicalBanquet(),'chairs')}>Банкет у окна · 14 мест</button>
     <button onclick={()=>openPreset(economicalWorkshop(),'niche-host')}>Мастер-класс · 12 участников и ведущий</button>
     <button onclick={()=>openPreset(economicalLounge(),'niche-sofa')}>Разговор · два стола и диван</button>
   </div></details>

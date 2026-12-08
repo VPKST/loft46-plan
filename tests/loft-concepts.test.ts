@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { layouts } from '$lib/loft/concepts/layouts';
 import { shots } from '$lib/loft/concepts/shots';
 import { arrangement } from '$lib/loft/concepts/zones';
-import { economicalSupper, economicalWorkshop, economicalLounge } from '$lib/loft/concepts/description';
+import { economicalSupper, economicalWorkshop, economicalLounge, readPreset } from '$lib/loft/concepts/description';
 import { cameraParam, readCamera } from '$lib/loft/concepts/cameraLink';
 import { studioDoor } from '$lib/loft/concepts/roomFixtures';
 import { footprint } from '$lib/loft/concepts/placements';
@@ -103,6 +103,17 @@ describe('the furnished loft',()=>{
       expect(places.filter(p=>p.role==='chair').map(p=>p.piece.id)).toEqual(Array(8).fill(seating==='used'?'vienna-used':'white4'));
       expect(places.find(p=>p.key==='niche-buffet')?.piece.id).toBe('gg120');
     }
+  });
+
+  it('fits a shared fourteen-person window banquet with two bench places',()=>{
+    const choice=readPreset('banquet')!,layout=layouts.find(l=>l.id===choice.layout)!;
+    expect(fitIssue(layout,choice,shell)).toBe('');
+    const {seats,places}=arrangement(layout,choice);
+    expect(seats).toHaveLength(14);
+    expect(seats.filter(s=>s.bench)).toHaveLength(2);
+    expect(places.filter(p=>p.role==='chair').map(p=>p.piece.id)).toEqual(Array(12).fill('vienna-used'));
+    expect(places.find(p=>p.key==='cushion')?.piece.id).toBe('pad-budget');
+    expect(places.find(p=>p.key==='entry-shoes')?.piece.id).toBe('shoe-iron-two');
   });
 
   it('counts the only available Ridberg across both the dining room and the host desk',()=>{

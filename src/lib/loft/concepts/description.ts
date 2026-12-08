@@ -35,6 +35,12 @@ export function economicalSupper(seating:'new'|'used'='new'):Config {
       'light-1':'tdm-warm','light-2':'tdm-warm','light-3':'tdm-warm','light-4':'tdm-warm'}};
 }
 
+export function economicalBanquet():Config {
+  const supper=economicalSupper('used');
+  return {...supper,layout:'window-line',angle:'window-wide',
+    changes:{...supper.changes,'entry-shoes':'shoe-iron-two',cushion:'pad-budget'}};
+}
+
 export function economicalWorkshop():Config {
   return {layout:'workshop',angle:'from-entry',mode:'photo',evening:false,extended:false,niche:'work',
     changes:{chairs:'vienna-used','niche-host':'chloe-used','niche-desk':'credo110','table-3':'gg120',
@@ -50,11 +56,12 @@ export function economicalLounge():Config {
 }
 
 
-/** Short links for the four combinations also offered in the studio's preset menu. */
+/** Short links for combinations also offered in the studio's preset menu. */
 export function readPreset(value:string|null):Config|undefined {
   switch(value) {
     case 'dinner':return economicalSupper('used');
     case 'dinner-new':return economicalSupper('new');
+    case 'banquet':return economicalBanquet();
     case 'workshop':return economicalWorkshop();
     case 'lounge':return economicalLounge();
     default:return undefined;
