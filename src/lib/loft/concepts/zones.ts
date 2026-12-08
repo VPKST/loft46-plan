@@ -27,8 +27,12 @@ export function arrangement(layout:Layout,choice:Config) {
   for(const [i,x] of [74,146].entries()){
     put('entry-hook-'+i,'Вешалки на правой стене',coatHooks,'hooks5',x,270,0,124,'wall','entry-hooks');
   }
-  const rack=put('entry-shoes','Обувница или пенал', ['shoe-metal','shoe-closed','shoe-budget','arnika'],'shoe-metal',103,252,0,0,'entry');
+  const rack=put('entry-shoes','Обувница или пенал', ['shoe-metal','shoe-iron-two','shoe-rusa','shoe-closed','shoe-budget','arnika'],'shoe-metal',103,252,0,0,'entry');
   rack.y=270-rack.piece.depth/2;
+  if(rack.piece.form==='two-tier')rack.pullY=-(30-rack.piece.depth);
+  if(rack.piece.form==='five-tier'){
+    Object.assign(rack,{x:112,y:13.6+rack.piece.depth/2,angle:180,pullY:30-rack.piece.depth});
+  }
   if(rack.piece.form==='closed')rack.pullY=-25;
   if(rack.piece.kind==='wardrobe'){
     Object.assign(rack,{x:180,y:31,angle:180,pullY:40});

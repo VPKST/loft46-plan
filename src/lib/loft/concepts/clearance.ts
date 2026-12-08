@@ -167,6 +167,12 @@ export function measureRoute(shell:Shell,places:Placement[],guests:Box[]=[]) {
   }
   raw.reverse();
   const path=raw.filter((p,i)=>!i||i===raw.length-1||((p.x-raw[i-1].x)!==(raw[i+1].x-p.x)));
-  const at=pinch.x>650&&pinch.y>385?'дверь санузла':pinch.x>640?'вход в кухню':pinch.x<305?'выход из тамбура':'между мебелью в зале';
+  // A fixed endpoint that cannot admit the next centimetre limits every possible route.
+  // A shortest route at this width may also brush a wall elsewhere in a wider doorway.
+  const nextRadiusSquared=((lo+1)/2)**2;
+  const startLimits=grid[start]<nextRadiusSquared;
+  if(startLimits)pinch=raw[0];
+  else if(grid[end]<nextRadiusSquared)pinch=raw[raw.length-1];
+  const at=startLimits&&guests.length?'у вешалок в тамбуре':pinch.x>650&&pinch.y>385?'дверь санузла':pinch.x>640?'вход в кухню':pinch.x<305?'выход из тамбура':'между мебелью в зале';
   return {width:lo,path,pinch,at};
 }

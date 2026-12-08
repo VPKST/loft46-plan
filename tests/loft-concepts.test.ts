@@ -45,6 +45,21 @@ describe('the furnished loft',()=>{
       expect(bowl.elevation-tray.elevation).toBeCloseTo(.9);
     }
   });
+  it('allows shoes to project from each shallow rack and marks the occupied entrance at its true bottleneck',()=>{
+    const choice=economicalSupper('used'),layout=layouts.find(l=>l.id===choice.layout)!;
+    for(const id of ['shoe-iron-two','shoe-rusa']){
+      const {places}=arrangement(layout,{...choice,changes:{...choice.changes,'entry-shoes':id}});
+      const rack=places.find(p=>p.key==='entry-shoes')!;
+      expect(rack.piece.depth+Math.abs(rack.pullY??0)).toBeCloseTo(30);
+      expect(clashes(places,shell)).toEqual([]);
+      expect(measureRoute(shell,places).at).toBe('дверь санузла');
+      const guests=changingGuests(shell,places);
+      expect(guests).toHaveLength(2);
+      const route=measureRoute(shell,places,guests);
+      expect(route.width).toBe(54);
+      expect(route.at).toBe('у вешалок в тамбуре');expect(route.pinch).toEqual(route.path[0]);
+    }
+  });
   it('retains the published guest room and individually editable fixtures',()=>{
     expect(room.id).toBe('loft46-v5');
     expect(room.floors[0].furniture.some(item=>item.id.startsWith('option-'))).toBe(false);

@@ -48,6 +48,30 @@ for(const p of pieces) {
   function legs(col,bottom,top,rx=.4,rz=.38,r=1.6){
     for(const a of [-1,1]) for(const b of [-1,1]) post(col,a*w*rx,bottom,b*d*rz,a*w*(rx-.035),top,b*d*(rz-.03),r*.78,r);
   }
+  function metalShoeRack(){
+    const tall=form==='five-tier', endX=w/2-.8, endZ=d/2-.85;
+    const steel='#a6aaa9',dark='#343738';
+    const levels=tall?[3.5,17.6,31.7,45.8,59.9]:[2.2,h-1.6];
+    for(const side of [-1,1]){
+      const x=side*endX;
+      for(const front of [-1,1]){
+        const z=front*endZ;
+        post(tall?dark:steel,x,.8,z,x,tall?h-2:h-.7,z,.72,.72,!tall);
+        disc(dark,x,.6,z,.82,1.2);
+      }
+      if(tall){
+        post(dark,x,h-1,-endZ+1.1,x,h-1,endZ-1.1,.78);
+        for(const sign of [-1,1])post(dark,x,h-2.2,sign*endZ,x,h-1,sign*(endZ-1.1),.78);
+      }
+      for(const y of levels)box(dark,x,y,0,1.65,1.95,d,.55);
+    }
+    for(const y of levels){
+      for(const fraction of [-.42,-.14,.14,.42]){
+        post(steel,-endX,y,fraction*d,endX,y,fraction*d,.48,.48,true);
+      }
+    }
+  }
+
   function disc(col,x,y,z,r,thick,metal=false){add(new THREE.CylinderGeometry(r,r,thick,32),col,x,y,z,[0,0,0],metal);}
   function shade(x,y,z,top,bottom,H,col){const g=new THREE.CylinderGeometry(top,bottom,H,32,1,true);add(g,col,x,y,z);disc('#fff1cf',x,y-H/2+.24,z,bottom*.88,.45);}
   function boards(){
@@ -572,6 +596,7 @@ for(const p of pieces) {
     box(mirrored ? '#b1c0b9' : c,0,(h+base)/2,-d/2,w-.9,h-base-1.0,.95,.25);
     box(f,w*.39,mirrored ? h*.23 : 98,-d/2-.8,1.2,mirrored ? 4 : 11,1.7,.45);
   }
+  else if(kind==='shoerack'&&['two-tier','five-tier'].includes(form))metalShoeRack();
   else if(kind==='shoerack'&&form!=='closed'||kind==='shelf'){for(const k of [-1,1])for(const j of [-1,1])box(f,k*w*.47,h/2,j*d*.44,2,h,2,.4);const levels=kind==='shoerack'?3:2;
     for(let i=0;i<levels;i++)box(c,0,4+(h-5.3)*i/(levels-1),0,w,2,d,.7);}
   else if(kind==='sideboard'||kind==='cabinet'||kind==='shoerack'&&form==='closed'){const feet=kind==='sideboard'?8:0;if(feet)legs(f,0,feet,.43,.4,1.5);box(f,0,(h+feet)/2,0,w,h-feet,d,1.0);

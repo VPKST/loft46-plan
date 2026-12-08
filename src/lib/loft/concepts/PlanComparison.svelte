@@ -13,6 +13,9 @@
    {#each shell.walls as r}<rect x={r.x-r.w/2} y={r.y-r.h/2} width={r.w} height={r.h} fill="#4a5145"/>{/each}
    {#each shell.arcs as a}<path d={'M '+(a.x+a.r*Math.cos(a.from))+' '+(a.y+a.r*Math.sin(a.from))+' A '+a.r+' '+a.r+' 0 0 '+(a.to>a.from?1:0)+' '+(a.x+a.r*Math.cos(a.to))+' '+(a.y+a.r*Math.sin(a.to))} fill="none" stroke="#958d79" stroke-width="2" stroke-dasharray="4 4"/>{/each}
    {#each shell.leaves as l}<rect x={l.x-l.w/2} y={l.y-l.h/2} width={l.w} height={l.h} fill="#514839"/>{/each}
+   {#each places.filter(p=>p.key==='entry-shoes'&&['two-tier','five-tier'].includes(p.piece.form??'')) as p}
+     {@const r=swept(p)}<rect x={r.x-r.w/2} y={r.y-r.h/2} width={r.w} height={r.h} fill="#b1b8a3" fill-opacity=".4" stroke="#778568" stroke-width="1.5" stroke-dasharray="4 3"><title>Выступ носков обуви до 30 см от стены</title></rect>
+   {/each}
    {#each places.filter(p=>p.role==='chair') as p}{@const r=swept(p)}<rect x={r.x-r.w/2} y={r.y-r.h/2} width={r.w} height={r.h} fill="#b1b8a3" fill-opacity=".4" stroke="#778568" stroke-width="1.5" stroke-dasharray="4 3"/>{/each}
    {#each places.filter(p=>!p.hidden&&p.elevation<115&&p.role!=='finish'&&p.role!=='wall') as p}
     {@const r=footprint(p)}<rect x={r.x-r.w/2} y={r.y-r.h/2} width={r.w} height={r.h} rx={p.role==='chair'?6:2} fill={colors[p.role]??'#a9a58f'} stroke="#645c49" stroke-width="1.35"><title>{p.name} · {p.piece.name}</title></rect>
