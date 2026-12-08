@@ -30,7 +30,7 @@ export async function makeConcept(layout:Layout,c:Config,places:Placement[]){
   const pkg=project.projectPackage!;
   const floor=project.floors[0];
   floor.doors=floor.doors.map(studioDoor);
-  floor.furniture=floor.furniture.filter(item=>!['entry-slats-two','entry-mirror'].includes(item.id));
+  floor.furniture=floor.furniture.filter(item=>!['entry-slats-one','entry-slats-two','entry-mirror'].includes(item.id));
   const visible = places.filter(item => !item.hidden);
   const unique=new Set(visible.map(p=>'lc-'+p.piece.id));
   const fixedModels:Record<string,string>={'olive-sink':'existing-kitchen','upper-cupboard':'existing-upper','fridge':'existing-tall','kitchen-backsplash':'existing-splash',

@@ -68,3 +68,11 @@ test('current photo variants keep the chosen wall and curtain treatment', async 
   await expect(page.getByText('Отложено по решению владельца')).toBeVisible();
   await expect(page.getByRole('link',{name:'На фото лофта'})).toHaveCount(0);
 });
+
+test('the direct vestibule view opens the empty room before furnishing', async ({page}) => {
+  await page.goto('/products/room.html?v=entry-base');
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.getByRole('heading',{name:'Тамбур после снятия реек'})).toBeVisible();
+  await expect(dialog.locator('img.scene')).toHaveAttribute('src',/room-fits\/full\/entry-base\.webp$/);
+  await expect(dialog.locator('.items a')).toHaveCount(0);
+});

@@ -66,8 +66,8 @@ const bundles = [
     files: catalog.products.flatMap(p => p.pics.map(pic => pic.preview)),
   },
   {
-    name: 'room-fits.json.gz', release: 'loft46-studio-v2.10',
-    hash: 'dc21dfa29f37e6497147775c96f8ad98d37835646eeb13e8151e95ad0e98d47a',
+    name: 'room-fits.json.gz', release: 'loft46-studio-v2.11',
+    hash: '1d474ea3b4d460ae36b1c6859c128c1239f69639519114fa92097d9ca4f5d778',
     variable: 'LOFT_ROOM_PHOTOS_ARCHIVE', allowed: /^room-fits\/(full|thumbs)\/[a-z0-9-]+\.webp$/,
     files: newFrames.flatMap(frame => [frame.image, frame.thumb]),
   },

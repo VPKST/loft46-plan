@@ -92,7 +92,7 @@ export const shots: Shot[] = [
   },
   {
     "id": "entry",
-    "name": "Тамбур и рейки",
+    "name": "Из тамбура в зал",
     "source": "Снимок владельца",
     "position": [
       110.575,

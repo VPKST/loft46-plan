@@ -21,6 +21,14 @@ const setup=(layout:Layout,changes:Partial<Config>={}):Config=>({
 });
 
 describe('the furnished loft',()=>{
+  it('removes the applied vestibule slats from both saved plan representations',()=>{
+    const slats=['entry-slats-one','entry-slats-two'];
+    expect(room.floors[0].furniture.some(item=>slats.includes(item.id))).toBe(false);
+    expect(room.projectPackage!.mapping.some(item=>slats.includes(item.webId))).toBe(false);
+    expect(room.customModels?.some(model=>model.id==='foyer-slats')).toBe(false);
+    expect(room.floors[0].furniture.some(item=>item.id==='entry-mirror')).toBe(true);
+  });
+
   it('uses the owner’s painted wall and ceiling-length curtains for new arrangements',()=>{
     const mural=room.floors[0].furniture.find(item=>item.id==='tree-mural')!;
     const mesh=room.customModels!.find(model=>model.id===mural.customModelId)!;
