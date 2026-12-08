@@ -30,7 +30,7 @@
   const route=$derived(shell?measureRoute(shell,result.places):null);
   const guests=$derived(shell?changingGuests(shell,result.places):[]);
   const guestRoute=$derived(shell&&guests.length?measureRoute(shell,result.places,guests):route);
-  let busyEntry=$state(false);
+  const busyEntry=$derived(Boolean(c.entryGuests));
   let cameraReset=$state(0);
   const shownRoute=$derived(c.mode==='plan' && busyEntry ? guestRoute : route);
   const currentTitle=$derived(roomTitle(layout,c));
@@ -69,7 +69,7 @@
   }
   function openPreset(choice:Config,focus:string){
     compare=null;overview=false;slot=focus;
-    cameraReset++;update({...choice,shaded:false,camera:undefined});
+    cameraReset++;update({...choice,shaded:false,entryGuests:false,camera:undefined});
   }
   const extent=$derived(arrangement(layout,{...c,extended:!c.extended}).seats.length);
   const hasExtension=$derived(result.places.some(p=>p.role==='table'&&p.piece.lengthOpen));
@@ -186,7 +186,7 @@
    {/if}
   </div>
   <div class="caption"><div><strong>{c.mode==='plan'?'Посадка и проходы':overview&&c.mode==='3d'?'Общий вид':shot.name}</strong><small>{c.mode==='photo'?shot.source+' · нажмите на мебель для замены':c.mode==='3d'?'Перетаскивание и масштабирование':'Предварительные обмеры · размеры в сантиметрах'}</small></div>
-  {#if c.mode==='plan'}<button class:checked={busyEntry} aria-pressed={busyEntry} onclick={()=>busyEntry=!busyEntry}>Гости у вешалки · {guests.length}</button>
+  {#if c.mode==='plan'}<button class:checked={busyEntry} aria-pressed={busyEntry} onclick={()=>update({entryGuests:!busyEntry})}>Гости у вешалки · {guests.length}</button>
   {:else if c.mode==='photo'}<button disabled={!ready} onclick={()=>compare?compare=null:remember()}>{compare?'Убрать сравнение':'Сравнить замену'}</button>
   {:else if c.mode==='3d'}<button onclick={toggleOverview}>{overview?'К ракурсу':'Вид сверху и прогулка'}</button>{/if}</div>
   <div class="gallerybar"><label for="shot">Ракурс</label><select id="shot" value={shot.id} onchange={e=>chooseShot(e.currentTarget.value)}>{#each shots as s}<option value={s.id}>{s.name} · {s.source}</option>{/each}</select>
@@ -240,4 +240,23 @@
 @media(min-width:1000px){.visual{position:sticky;top:10px;align-self:start}}
 @media(max-width:780px){header{height:51px}.wordmark{font-size:12px;gap:6px}.wordmark strong{font-size:21px}header a{font-size:11px}.body{display:flex;flex-direction:column;padding:11px 12px 24px;gap:8px}.stage{height:min(57dvh,130vw);min-height:240px}.shots button{flex-basis:71px}.shots img{height:34px}.shots span{min-height:27px}.stats{gap:30px}h1{margin-top:12px}.caption{padding:6px 0}.picks{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
 @media(max-width:400px){.wordmark{font-size:11px}.emblem{display:none}.modes button{padding:6px 12px}}
+@media(max-width:780px){
+  .gallerybar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
+  .gallerybar select{width:100%;min-width:0;max-width:none}
+  .step{margin-left:0}
+}
+@media(max-width:480px){
+  .emblem{display:none}
+  .wordmark{font-size:11px;gap:5px}
+  .wordmark strong{font-size:20px;white-space:nowrap}
+  .picks{grid-template-columns:1fr}
+}
+.picks button>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:440px){
+  .viewbar{flex-wrap:wrap;gap:6px 8px}
+  .modes button{padding:6px 9px}
+  .lighttools{gap:4px}
+  .shade-control{padding:6px;white-space:nowrap}
+  .day button{padding:6px 7px}
+}
 </style>

@@ -75,6 +75,15 @@ test('a rotated view stays with a chair replacement and reopens from its shared 
   await share.click();expect(camera()).toBe(walked);
 });
 
+test('a shared walk preserves a subject at its original distance',async({page})=>{
+  const closeSubject='w,0,350,160,230,380,157,280,52';
+  const link='/concepts/?preset=dinner&mode=3d&cam='+encodeURIComponent(closeSubject);
+  await page.goto(link);
+  await expect(page.locator('canvas[data-plan3d-canvas]')).toHaveAttribute('data-studio-ready','true',{timeout:45_000});
+  await page.getByRole('button',{name:'Ссылка',exact:true}).click();
+  expect(new URL(page.url()).searchParams.get('cam')).toBe(closeSubject);
+});
+
 test('the vestibule camera shows the room from a budget preset while the front door is open',async({page})=>{
   await page.goto('/concepts/?preset=dinner&angle=entry&mode=3d');
   const view=page.locator('canvas[data-plan3d-canvas]');
@@ -92,4 +101,30 @@ test('the vestibule camera shows the room from a budget preset while the front d
   expect(tonalRange).toBeGreaterThan(30);
   await page.getByRole('button',{name:'План',exact:true}).click();
   await expect(page.getByRole('button',{name:'Гости у вешалки · 2'})).toBeVisible();
+});
+
+
+test('a narrow phone can share the floor plan with both guests at the coat hooks',async({page})=>{
+  await page.setViewportSize({width:360,height:780});
+  await page.goto('/concepts/?preset=dinner&mode=plan');
+  const guests=page.getByRole('button',{name:'Гости у вешалки · 2'});
+  await guests.click();
+  await expect(page.locator('.stats b').nth(1)).toHaveText('54 см');
+  await page.getByRole('button',{name:'Ссылка',exact:true}).click();
+  await expect(page).toHaveURL(/guests=2/);
+  await page.reload();
+  await expect(guests).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.doors b')).toContainText('вешалок');
+  await page.selectOption('#item','entry-shoes');
+  await page.getByRole('button',{name:/Рыжий кот/}).click();
+  for(const width of [320,360,375,390,412]){
+    await page.setViewportSize({width,height:780});
+    const next=page.getByRole('button',{name:'Следующий ракурс'});
+    await next.scrollIntoViewIfNeeded();
+    await expect(next).toBeInViewport({ratio:1});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await guests.click();
+  await expect(page).not.toHaveURL(/guests=/);
+  await expect(page.locator('.stats b').nth(1)).toHaveText('66 см');
 });

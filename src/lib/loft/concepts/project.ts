@@ -20,6 +20,7 @@ export function readSelection(q:URLSearchParams):Config{
   if(shots.some(s=>s.id===v)) c.angle=v!;
   if(m==='photo'||m==='3d'||m==='plan')c.mode=m;
   if(c.mode==='3d')c.camera=readCamera(q.get('cam'));
+  if(c.mode==='plan' && q.get('guests')==='2')c.entryGuests=true;
   c.evening=q.get('light')==='evening';c.extended=q.get('open')==='1';c.shaded=q.get('shade')==='1';
   const niche=q.get('corner');
   if(niche && ['lounge','buffet','portrait','work'].includes(niche))c.niche=niche as Niche;
@@ -30,6 +31,7 @@ export function selectionParams(c:Config){
   const q=new URLSearchParams({layout:c.layout,angle:c.angle,mode:c.mode});
   if(c.evening)q.set('light','evening');if(c.extended)q.set('open','1');if(c.shaded)q.set('shade','1');
   if(c.niche)q.set('corner',c.niche);
+  if(c.mode==='plan' && c.entryGuests)q.set('guests','2');
   const camera=c.mode==='3d'&&c.camera?cameraParam(c.camera):undefined;
   if(camera)q.set('cam',camera);
   Object.keys(c.changes).sort().forEach(k=>q.set('p.'+k,c.changes[k]));return q;

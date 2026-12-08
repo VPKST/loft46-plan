@@ -133,7 +133,16 @@
   export function saveView(){takeScreenshot();}
   export function currentStudioCamera():StudioCamera|undefined {
     if(!studio||studio.photo||!viewerMounted||!renderer)return;
-    const target=walkthroughMode?camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(150).add(camera.position):controls.target;
+    let target=controls.target;
+    if(walkthroughMode){
+      const saved=studio.savedCamera;
+      // A shared direction can use any point on the sight line. Preserve its distance
+      // so reopening a rounded walk URL can be shared again without coordinate drift.
+      const distance=saved?.kind==='walk'
+        ? new THREE.Vector3().fromArray(saved.eye).distanceTo(new THREE.Vector3().fromArray(saved.target))
+        : 150;
+      target=camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(distance).add(camera.position);
+    }
     return {kind:walkthroughMode?'walk':studio.overview?'orbit':'matched',section,
       eye:camera.position.toArray(),target:target.toArray(),fov:camera.fov};
   }

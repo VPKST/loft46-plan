@@ -19,7 +19,7 @@ export interface Layout {
 }
 export interface Config {
   layout: string; angle: string; mode: 'photo' | '3d' | 'plan'; evening: boolean;
-  extended: boolean; shaded?: boolean; niche?: Niche; camera?:StudioCamera; changes: Record<string, string>;
+  extended: boolean; shaded?: boolean; entryGuests?: boolean; niche?: Niche; camera?:StudioCamera; changes: Record<string, string>;
 }
 export interface Placement { hidden?: boolean; key: string; name: string; piece: Piece; x: number; y: number; angle: number; elevation: number; role: string; table?: number; choiceKey?: string; options?: string[]; pullX?: number; pullY?: number }
 export interface Rect { x: number; y: number; w: number; h: number; id?: string }
