@@ -4,10 +4,12 @@ import type { Shot } from './types';
 import type { FurnitureItem } from '$lib/models/types';
 import { StudioEnvironment, StudioMirrors } from './studioLighting';
 import { eveningPlate } from './plateLighting';
-import { fittedPlinth } from './kitchenPlate';
+import { fittedPlinth, kitchenApertures } from './kitchenPlate';
+import type { StudioCamera } from './cameraLink';
 
 export interface StudioView {
   shot:Shot; plate:string; photo:boolean; evening:boolean; overview:boolean;
+  savedCamera?:StudioCamera; reset?:number;
   onPick?:(id:string)=>void;
   onReady?:(frame:string)=>void;
 }
@@ -36,9 +38,9 @@ export function matchCamera(camera:THREE.PerspectiveCamera,controls:OrbitControl
 // Coordinates are on the same 300 × 400 reference as the camera control points.
 const foregroundEdges:Record<string,Polygon[]>={
   'from-entry':[
-    [[0,0],[300,0],[300,15],[270,61],[50,63],[13,15],[0,15]],
-    [[0,0],[12,14],[49,62],[54,400],[0,400]],
-    [[300,0],[300,400],[244,400],[244,62],[278,24]]
+    [[0,0],[300,0],[300,15],[244,61],[48,62],[13,15],[0,15]],
+    [[0,0],[12,14],[48,62],[59.9,65.8],[62.7,400],[0,400]],
+    [[300,0],[300,400],[242.5,400],[243.7,61],[278,15]]
   ],
   'window-wide':[[[0,0],[41,0],[40,383],[0,363]]]
 };
@@ -55,6 +57,7 @@ export class PhotographicView {
   private recent:string[]=[];
   private activePlate='';
   private plinth='';
+  private microwaveInNiche=false;
   private mask=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:true,side:THREE.DoubleSide});
   private overlays=new Map<string,THREE.Group>();
   private edgeMaterial=new THREE.ShaderMaterial({
@@ -143,11 +146,11 @@ export class PhotographicView {
     if(!day||!(day.image instanceof HTMLImageElement))return day;
     let baseKey=view.plate;
     let source:HTMLImageElement|HTMLCanvasElement=day.image;
-    if(view.shot.id==='kitchen'&&this.plinth){
+    if((view.shot.id==='kitchen'||kitchenApertures[view.shot.id])&&this.plinth){
       baseKey+='#'+this.plinth;
       let fabric=this.maps.get(baseKey);
       if(!fabric){
-        fabric=new THREE.CanvasTexture(fittedPlinth(day.image,this.plinth));
+        fabric=new THREE.CanvasTexture(fittedPlinth(day.image,this.plinth,view.shot.id));
         fabric.colorSpace=THREE.SRGBColorSpace;
         this.maps.set(baseKey,fabric);
       }
@@ -187,6 +190,7 @@ export class PhotographicView {
 
   contacts(scene:THREE.Object3D,items:FurnitureItem[]) {
     this.plinth=items.find(i=>i.id==='option-kitchen-plinth')?.customModelId?.replace(/^lc-/,'')??'';
+    this.microwaveInNiche=items.find(i=>i.id==='option-kitchen-stand')?.customModelId==='lc-mw-stand';
     this.mirrors.rebuild(items);
     this.feet.clear();
     for(const o of items){
@@ -231,6 +235,34 @@ export class PhotographicView {
     if(!tex){renderer.render(scene,camera);return;}
     const background=scene.background,fog=scene.fog,restores:(()=>void)[]=[];
     const near=view.shot.id,service=isBath(near)?'bath':near==='kitchen'?'kitchen':'';
+    const opening=kitchenApertures[near];
+    const localClipping=renderer.localClippingEnabled;
+    const edited=new Set<THREE.Material>();
+    let aperturePlanes:THREE.Plane[]|undefined;
+    function behindJamb(obj:THREE.Object3D){
+      if(!opening)return;
+      if(!aperturePlanes){
+        camera.updateMatrixWorld();
+        const rays=opening.map(([x,y])=>new THREE.Vector3(x/150-1,1-y/200,.5).unproject(camera));
+        const mid=rays.reduce((sum,p)=>sum.add(p),new THREE.Vector3()).multiplyScalar(.25);
+        aperturePlanes=rays.map((a,i)=>{
+          const plane=new THREE.Plane().setFromCoplanarPoints(camera.position,a,rays[(i+1)%4]);
+          return plane.distanceToPoint(mid)<0?plane.negate():plane;
+        });
+      }
+      renderer.localClippingEnabled=true;
+      obj.traverse(child=>{
+        if(!(child instanceof THREE.Mesh))return;
+        for(const m of Array.isArray(child.material)?child.material:[child.material]){
+          if(edited.has(m))continue;
+          edited.add(m);
+          const prev=m.clippingPlanes,color=m.color?.clone();
+          m.clippingPlanes=aperturePlanes;
+          m.color?.multiplyScalar(.28);
+          restores.push(()=>{m.clippingPlanes=prev;if(color)m.color.copy(color);});
+        }
+      });
+    }
     const hide=(o:THREE.Object3D)=>{
       if(!o.visible)return;
       o.visible=false;
@@ -258,9 +290,15 @@ export class PhotographicView {
       for(const obj of group.children){
         const id:string|undefined=obj.userData.pick?.id;
         if(id?.startsWith('option-')){
-          if(near==='kitchen'&&id==='option-kitchen-plinth'){hide(obj);continue;}
-          if(service && enclosed(id)!==service || !service && enclosed(id)==='bath')hide(obj);
+          if(id==='option-kitchen-plinth'){hide(obj);continue;}
+          const zone=this.microwaveInNiche&&(id==='option-kitchen-stand'||id==='option-kitchen-microwave')?'':enclosed(id);
+          if(service&&zone!==service || !service&&(zone==='bath'||zone==='kitchen'&&!opening))hide(obj);
+          else if(!service&&zone==='kitchen')behindJamb(obj);
           continue;
+        }
+        if(near==='from-entry'&&(obj.userData.studioWall==='entry-side'||id?.startsWith('brick-'))){
+          // The photographic jamb is closer than any hall furnishing. Its traced opening supplies this mask.
+          hide(obj);continue;
         }
         if(obj.userData.studioWall){maskObject(obj);continue;}
         if(id && fixedMasks.has(id)){
@@ -274,6 +312,7 @@ export class PhotographicView {
       front?.removeFromParent();
       this.shadows.visible=false;
       for(const restore of restores)restore();
+      renderer.localClippingEnabled=localClipping;
       scene.background=background;
       scene.fog=fog;
     }

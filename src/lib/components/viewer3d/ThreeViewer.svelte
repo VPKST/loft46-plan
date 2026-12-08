@@ -65,6 +65,7 @@
 
   import { pieceById } from '$lib/loft/concepts/pieces';
   import { PhotographicView, matchCamera, type StudioView } from '$lib/loft/concepts/photographicView';
+  import type { StudioCamera } from '$lib/loft/concepts/cameraLink';
   import { asset } from '$app/paths';
   let { presentation = false, startAt, studio }: { presentation?: boolean; startAt?: WalkStart; studio?: StudioView } = $props();
   let photoScene:PhotographicView | undefined;
@@ -77,15 +78,26 @@
     const overviewChanged=lastStudioOverview!==undefined && lastStudioOverview!==view.overview;
     lastStudioOverview=view.overview;
     if(overviewChanged && framedContext && !force) rebuildScene(true);
-    const id=view.shot.id+'-'+view.overview+'-'+view.photo;
+    const id=[view.shot.id,view.overview,view.photo,view.reset??0].join('/');
     if(force||id!==studioCameraKey){
       if(walkthroughMode)exitWalkthroughMode();
       studioCameraKey=id;orbitGlide=null;
       if(view.overview){
         camera.clearViewOffset();camera.up.set(0,1,0);camera.fov=50;camera.updateProjectionMatrix();controls.maxPolarAngle=Math.PI/2.02;autoCenterCamera();
       }else matchCamera(camera,controls,view.shot);
+      const saved=!view.photo&&view.savedCamera;
+      if(saved&&framedContext){
+        if(view.overview && section!==saved.section){section=saved.section;rebuildScene(true);}
+        if(saved.kind==='walk'&&view.overview)enterWalkthroughMode();
+        const damping=controls.enableDamping;controls.enableDamping=false;
+        if(!walkthroughMode)controls.update();
+        camera.position.fromArray(saved.eye);controls.target.fromArray(saved.target);
+        camera.fov=saved.fov;camera.updateProjectionMatrix();camera.lookAt(controls.target);
+        if(!walkthroughMode)controls.update();
+        controls.enableDamping=damping;
+      }
     }
-    controls.enabled=!view.photo;
+    controls.enabled=!view.photo&&!walkthroughMode;
     const service=view.shot.id==='kitchen'||view.shot.id==='bath'||view.shot.id.startsWith('bath-');
     renderer.toneMappingExposure=view.evening?1.06:service&&!view.overview?.84:1.04;
     if(view.photo)photoScene?.load(view.plate);
@@ -119,6 +131,12 @@
     }else renderer.render(scene,camera);
   }
   export function saveView(){takeScreenshot();}
+  export function currentStudioCamera():StudioCamera|undefined {
+    if(!studio||studio.photo||!viewerMounted||!renderer)return;
+    const target=walkthroughMode?camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(150).add(camera.position):controls.target;
+    return {kind:walkthroughMode?'walk':studio.overview?'orbit':'matched',section,
+      eye:camera.position.toArray(),target:target.toArray(),fov:camera.fov};
+  }
   export function captureStudioPng(maxEdge=1600):string|undefined {
     if(!studio||!photoScene||!renderer||renderer.domElement.dataset.studioReady!=='true')return;
     const size=renderer.getSize(new THREE.Vector2()),ratio=renderer.getPixelRatio();
@@ -2322,8 +2340,9 @@
         lamp.position.set(fixture.position.x,Math.max(32,(fixture.elevation??0)+offset),fixture.position.y);
         studioLighting.add(lamp);
       }
-      if(!previousStudioContext && !studio.overview) configureStudio(studio,true);
+      const initial=!previousStudioContext;
       previousStudioContext=context;
+      if(initial)configureStudio(studio,true);
     }
     markSceneDirty();
     renderedSignature = signature;

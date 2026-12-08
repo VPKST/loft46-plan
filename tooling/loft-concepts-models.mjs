@@ -4,14 +4,19 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pieces } from '../src/lib/loft/concepts/pieces.ts';
 import { embedFinishes, finishFor } from './loft-materials.mjs';
+import { servingBoard, waterJug, napkinHolder } from './loft-serving-models.mjs';
+import { loungeModel } from './loft-lounge-models.mjs';
+import { bathVanity, vanityFeed, warmTileModel } from './loft-washroom-models.mjs';
 
 globalThis.FileReader ??= class {readAsArrayBuffer(blob){blob.arrayBuffer().then(buffer=>{this.result=buffer;this.onloadend?.();});}};
 const out='static/loft/concepts/models';await mkdir(out,{recursive:true});
 const wood='#b39a73', dark='#343830';
 const defs=[];
+const original=JSON.parse(await readFile('static/loft/loft46.openplan.json','utf8'));
+const tiledSources={'existing-clay-end':'wc-end-tile.glb','existing-clay-side':'wc-side-tile.glb','existing-clay-door':'wc-door-tile.glb'};
 for(const p of pieces) {
   const {width:w,depth:d,height:h,tone:c,frame:f=wood,kind,form}=p;
   const mats=new Map(), buckets=new Map();
@@ -30,10 +35,10 @@ for(const p of pieces) {
     if(geo.index)geo=geo.toNonIndexed();
     const arr=buckets.get(m)??[];arr.push(geo);buckets.set(m,arr);
   }
-  function box(col,x,y,z,W,H,D,r=0,rx=0){
+  function box(col,x,y,z,W,H,D,r=0,rx=0,metal=false){
     if(W<=0||H<=0||D<=0)return;
     const geo=r?new RoundedBoxGeometry(W,H,D,1,Math.min(r,W*.45,H*.45,D*.45)):new THREE.BoxGeometry(W,H,D);
-    add(geo,col,x,y,z,[rx,0,0]);
+    add(geo,col,x,y,z,[rx,0,0],metal);
   }
   function post(col,x1,y1,z1,x2,y2,z2,a=1,b=a,metal=false){
     const from=new THREE.Vector3(x1,y1,z1),to=new THREE.Vector3(x2,y2,z2),delta=to.clone().sub(from);
@@ -230,24 +235,84 @@ for(const p of pieces) {
     }else{box(f,0,h/2,0,w,h,d,1.0);box('#b0bdb4',0,h/2,-d*.495,w-2.3,h-2.3,.22,.11);}
   }
   function shellChair(){
-    const sh=p.seatHeight??45;legs(f,0,sh-2,.425,.43,1.7);
+    const sh=p.seatHeight??45, pinched=form==='pinched-shell';
+    if(pinched){
+      for(const side of [-1,1]) for(const end of [-1,1]){
+        post(f,side*w*.44,.65,end*d*.414,side*w*.291,sh-1,end*d*.26,.70,.82,true);
+        disc('#63615a',side*w*.44,.40,end*d*.414,.81,.8);
+      }
+    }else legs(f,0,sh-2,.425,.43,form==='dsw'?2.15:1.7);
     // Moulded seat and back form a continuous, cupped surface.
     const verts=[],indices=[],uv=[],cols=16,rows=21;
     for(let j=0;j<=rows;j++){
       const t=j/rows,back=Math.max(0,(t-.52)/.48);
       const zz=t<.52?(-.46+t/.52*.64)*d:(.18+.26*Math.sin(back*Math.PI/2))*d;
       const yy=t<.52?sh-.8*Math.sin(t/.52*Math.PI):sh+(h-sh)*Math.pow(back,1.2);
-      const radius=w*(.47+.025*Math.sin(t*Math.PI)-.060*Math.pow(back,3));
+      const waist=pinched?.15*Math.exp(-((t-.665)**2)/.013):0;
+      const radius=w*(.47+.025*Math.sin(t*Math.PI)-.060*Math.pow(back,3)-waist);
       for(let k=0;k<=cols;k++){
         const s=k/cols*2-1;
-        verts.push(s*radius,yy+(1-back)*Math.pow(s,2)*2.1-back**3*s**2*4.4,zz-s*s*back*3.1+(1-t)**3*s*s*2.7);
+        verts.push(s*radius,yy+(1-back)*Math.pow(s,2)*2.1-back**3*s**2*(pinched?9.8:4.4),zz-s*s*back*3.1+(1-t)**3*s*s*2.7);
         uv.push(k/cols,t);
         if(k<cols&&j<rows){const at=j*(cols+1)+k;indices.push(at,at+cols+1,at+1,at+1,at+cols+1,at+cols+2);}
       }
     }
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();add(g,c,0,0,0);
     mats.get(c+'false').side=THREE.DoubleSide;
-    for(const a of [-1,1]){post('#696958',a*w*.40,sh*.56,-d*.36,-a*w*.34,sh-2,d*.31,.33,.33,true);post('#696958',a*w*.40,sh*.55,d*.36,-a*w*.34,sh-2,-d*.31,.33,.33,true);}
+    if(!pinched){
+      const wire=form==='dsw'?'#3e403a':'#696958';
+      for(const a of [-1,1]){post(wire,a*w*.40,sh*.56,-d*.36,-a*w*.34,sh-2,d*.31,.33,.33,true);post(wire,a*w*.40,sh*.55,d*.36,-a*w*.34,sh-2,-d*.31,.33,.33,true);}
+    }
+  }
+  function bentTube(color,points,radius){
+    const path=new THREE.CatmullRomCurve3(points.map(([x,y,z])=>new THREE.Vector3(x,y,z)));
+    add(new THREE.TubeGeometry(path,Math.max(14,points.length*5),radius,9,false),color,0,0,0,[0,0,0],true);
+  }
+  function roundSeat(color,y,z,rx,depth,thickness){
+    const rim=new THREE.CylinderGeometry(1,.97,thickness,36);
+    rim.scale(rx,1,depth);
+    add(rim,color,0,y-thickness/2,z);
+    ellipsoid(color,0,y-.3,z,rx,.68,depth);
+  }
+  function viennaChair(){
+    const sh=p.seatHeight;
+    for(const side of [-1,1]) for(const end of [-1,1])
+      post(f,side*w*.389,.65,end*d*.36,side*w*.328,sh-4,end*d*.283,.92,1.04,true);
+    const ring=new THREE.TorusGeometry(1,.045,10,52);
+    ring.rotateX(Math.PI/2);ring.scale(w*.413,w*.4,d*.37);
+    add(ring,f,0,sh-6,-d*.04,[0,0,0],true);
+    roundSeat(c,sh,-d*.041,w*.487,d*.405,3.8);
+    const crown=h-1.0,spoke=sh+10;
+    bentTube(f,[[-w*.33,sh-5,d*.255],[-w*.39,spoke,d*.31],[-w*.45,crown-16,d*.39],
+      [-w*.28,crown-3,d*.405],[0,crown,d*.41],[w*.28,crown-3,d*.405],[w*.45,crown-16,d*.39],
+      [w*.39,spoke,d*.31],[w*.33,sh-5,d*.255]],.99);
+    box(c,0,(crown+spoke)/2,d*.37,w*.207,crown-spoke-3,3.5,1.65,-.10);
+  }
+  function markusChair(){
+    const sh=p.seatHeight;
+    for(const side of [-1,1]){
+      post(f,side*w*.44,.55,-d*.43,side*w*.413,sh-1,-d*.34,.83,.88,true);
+      bentTube(f,[[side*w*.43,.5,d*.33],[side*w*.403,sh-9,d*.29],[side*w*.406,sh+3,d*.27],
+        [side*w*.429,sh+16,d*.33],[side*w*.445,h-.7,d*.425]],.91);
+    }
+    box(c,0,sh-1.6,-d*.10,w*.97,3.2,d*.79,1.5);
+    for(let i=0;i<4;i++){
+      const y=h-2.0-i*4.4;
+      bentTube(f,[[-w*.44,y,d*.406],[0,y-.85,d*.456],[w*.44,y,d*.406]],.62);
+    }
+  }
+  function mareonChair(){
+    const sh=p.seatHeight;
+    for(const side of [-1,1]) for(const end of [-1,1])
+      post(f,side*w*.407,.6,end*d*.408,side*w*.275,sh-3,end*d*.249,.89,1.03,true);
+    for(const side of [-1,1]){
+      bentTube(f,[[side*w*.263,sh-3,d*.102],[side*w*.266,sh-2,d*.27],
+        [side*w*.258,sh+6,d*.345],[side*w*.244,h-9,d*.397]],.91);
+    }
+    roundSeat(c,sh,-d*.064,w*.484,d*.403,3.5);
+    const back=new THREE.SphereGeometry(1,32,18);
+    back.scale(w*.49,9.3,2.4);back.rotateX(.13);
+    add(back,c,0,h-9.3,d*.376);
   }
   function foldingSeat(){
     const sh=p.seatHeight??42;
@@ -375,7 +440,7 @@ for(const p of pieces) {
   }
   function ovenShelf(){
     box(c,0,h-1.4,0,w,2.8,d,.38);
-    const back=d/2-.65,front=-d/2+2.0,under=h-3.3;
+    const back=d/2-.65,front=back-49.4,under=h-3.3;
     for(const side of [-1,1]){
       const x=side*w*.335;
       box(f,x,under/2,back,2.9,under,1.25,.25);
@@ -385,7 +450,13 @@ for(const p of pieces) {
     }
   }
 
-  if(kind==='glass'){
+  if(form==='serving-board')servingBoard(p,{add});
+  else if(kind==='napkins')napkinHolder(p,{add,box});
+  else if(kind==='pitcher'){
+    waterJug(p,{add,lathe,disc});
+    const plastic=mats.get(c+'false');plastic.transparent=true;plastic.opacity=.42;plastic.roughness=.26;plastic.side=THREE.DoubleSide;plastic.depthWrite=false;
+  }
+  else if(kind==='glass'){
     const r=w/2,neck=form==='highball'?.81:1;
     lathe(c,[[0,.10],[r*.71,.10],[r*.76,.45],[r*.96,h*.49],[r,h*.64],[r*neck,h-.21],
       [r*neck,h],[r*neck-.20,h],[r*.96,h*.62],[r*.918,h*.49],[r*.70,.9],[0,.9]],0,0,0,false,form==='faceted'?12:48);
@@ -414,6 +485,8 @@ for(const p of pieces) {
   else if(kind==='panel'&&form==='bench-birch'){
     for(const sign of [-1,1])box(c,sign*w/4,h/2,0,w/2-.23,h,d,.24);
   }
+  else if(kind==='fixture'&&form==='vanity') bathVanity(p,{add,box,post,disc});
+  else if(kind==='fixture'&&form==='vanity-feed') vanityFeed({add});
   else if(kind==='fixture'&&form==='sink') existingSink();
   else if(kind==='fixture'&&form==='olive-tiles'){
     box(f,0,h/2,-.18,w,h,.32);
@@ -437,10 +510,8 @@ for(const p of pieces) {
     box(c,0,h/2,.1,w,h,1.3,.6);
     const rosette=new THREE.CylinderGeometry(w*.34,w*.34,1.05,36);
     rosette.rotateX(Math.PI/2);add(rosette,'#55584a',0,h/2,-.8);
-    for(let i=-3;i<=3;i++){
-      const y=i*1.35,half=Math.sqrt((w*.34)**2-y*y);
-      box('#d7d3bd',0,h/2+y,-1.15,half*1.9,.55,.72,.16);
-    }
+    for(let i=1;i<=5;i++)add(new THREE.TorusGeometry(w*.061*i,.32,7,44),'#aca58d',0,h/2,-1.24);
+    for(const angle of [0,2.094,4.189])post('#8d8776',0,h/2,-1.08,Math.cos(angle)*w*.303,h/2+Math.sin(angle)*w*.303,-1.08,.29);
   }
   else if(kind==='toekick'){
     if(form==='joined'){
@@ -464,7 +535,10 @@ for(const p of pieces) {
   }
   else if (kind === 'blind' && form === 'fabric') shadeCurtain();
   else if (kind === 'blind') blind();
-  else if (kind === 'chair' && form === 'shell') shellChair();
+  else if (kind === 'chair' && ['shell','pinched-shell','dsw'].includes(form)) shellChair();
+  else if (form === 'vienna-loop') viennaChair();
+  else if (form === 'four-bars') markusChair();
+  else if (form === 'twin-oval') mareonChair();
   else if (kind === 'chair' && form === 'folding') foldingSeat();
   else if (kind === 'walllamp') {
     const plate = new THREE.CylinderGeometry(6,6,2,32);
@@ -474,11 +548,7 @@ for(const p of pieces) {
     shade(0,h*.40,-d*.18,4,7,h*.72,c);
   }
   else if(kind==='chair'||kind==='armchair'&&form==='arms') seat();
-  else if(kind==='sofa'||kind==='armchair'){const sh=p.seatHeight??42;legs(f,0,13,.42,.39,2);box(c,0,sh*.56,0,w*.95,sh*.55,d*.85,4);
-    const n=kind==='sofa'?2:1, avail=w*(form==='armless'?.98:.81);for(let i=0;i<n;i++)box(c,(i+.5-n/2)*avail/n,sh-5,-d*.07,avail/n-.5,10,d*.73,4.4);
-    box(c,0,(h+sh-5)/2,d*.34,w*.90,h-sh+5,d*.25,5.5,-.10);
-    if(form!=='armless')for(const s of [-1,1])box(c,s*w*.447,sh*.97,-d*.02,w*.102,sh*.83,d*.91,3.9);
-  }
+  else if(kind==='sofa'||kind==='armchair') loungeModel(p,{add,box,post,ellipsoid,disc});
   else if(kind==='cushion'){const n=form==='segmented'?3:1;for(let j=0;j<n;j++){const x=(j+.5-n/2)*w/n;box(c,x,h/2,0,w/n-(n>1?.8:0),h,d,2.5);box(c,x,h*.55,0,w/n-.1,1.25,d+.25,.5);}}
   else if(kind==='skirt'){box(c,0,h/2,0,w,h,d*.45,.45);for(let i=0;i<42;i++)box(c,(-.49+i/41*.98)*w,h/2,-d*.23,1,h*.98,d*.54,.5);}
   else if(kind==='panel'||kind==='screen'){const frameW=Math.min(3,w/7);for(const k of [-1,1]){box(f,k*(w-frameW)/2,h/2,0,frameW,h,d,.4);box(f,0,k*(h-frameW)/2+h/2,0,w,frameW,d,.4);}
@@ -521,7 +591,9 @@ for(const p of pieces) {
   const scale=new THREE.Vector3(w/size.x,h/size.y,d/size.z).multiplyScalar(.01);
   const rotate=new THREE.Matrix4().makeScale(scale.x,scale.y,scale.z).multiply(new THREE.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z));
   group.children.forEach(o=>o.geometry.applyMatrix4(rotate));group.name=p.name;
-  const data=embedFinishes(Buffer.from(await new GLTFExporter().parseAsync(group,{binary:true})));
+  const source=tiledSources[p.id];
+  const data=source?warmTileModel(Buffer.from(original.projectPackage.assets['assets/'+source],'base64')):
+    embedFinishes(Buffer.from(await new GLTFExporter().parseAsync(group,{binary:true})));
   const assetName='lc-'+p.id+'.glb';await writeFile(out+'/'+assetName,data);
   defs.push({id:'lc-'+p.id,name:p.name,assetName,sourceFilename:assetName,sha256:createHash('sha256').update(data).digest('hex'),byteLength:data.length,width:w,height:h,depth:d});
 }

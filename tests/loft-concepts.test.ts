@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { layouts } from '$lib/loft/concepts/layouts';
 import { shots } from '$lib/loft/concepts/shots';
 import { arrangement } from '$lib/loft/concepts/zones';
+import { economicalSupper, economicalWorkshop, economicalLounge } from '$lib/loft/concepts/description';
+import { cameraParam, readCamera } from '$lib/loft/concepts/cameraLink';
+import { studioDoor } from '$lib/loft/concepts/roomFixtures';
 import { footprint } from '$lib/loft/concepts/placements';
 import { changingGuests, clashes, measureRoute, shellGeometry } from '$lib/loft/concepts/clearance';
 import { fitIssue, validSelection } from '$lib/loft/concepts/selection';
@@ -16,6 +19,32 @@ const setup=(layout:Layout,changes:Partial<Config>={}):Config=>({
 });
 
 describe('the furnished loft',()=>{
+  it('round-trips an orbit camera and drops corrupt or degenerate links',()=>{
+    const saved={kind:'orbit' as const,section:false,eye:[-56.57,420,187] as [number,number,number],target:[405,134,289] as [number,number,number],fov:48.2};
+    expect(readCamera(cameraParam(saved)!)).toEqual(saved);
+    for(const text of ['o,1,1,2,3,1,2,3,50','w,1,NaN,0,0,8,2,5,50','m,0,1,2,3,4,5,6,999','z,0,0,0,0,1,2,3,50'])expect(readCamera(text)).toBeUndefined();
+  });
+  it('fits a complete coffee service on every buffet, including the shallow sideboard',()=>{
+    const choice=economicalSupper('used'), layout=layouts.find(item=>item.id===choice.layout)!;
+    for(const cabinet of ['gg120','credo110','brown120-used','bari']) {
+      const state=arrangement(layout,{...choice,changes:{...choice.changes,'niche-buffet':cabinet,'niche-napkins':'napkin-diamond'}});
+      const table=footprint(state.places.find(p=>p.key==='niche-buffet')!);
+      const top=state.places.filter(p=>/^niche-(tray|jug|napkins|cup-\d+|plant)$/.test(p.key));
+      expect(top).toHaveLength(6);
+      for(const [index,p] of top.entries()){
+        const a=footprint(p);
+        expect(Math.abs(a.x-table.x)+a.w/2).toBeLessThanOrEqual(table.w/2);
+        expect(Math.abs(a.y-table.y)+a.h/2).toBeLessThanOrEqual(table.h/2);
+        for(const other of top.slice(index+1)) {
+          const b=footprint(other);
+          expect(Math.abs(a.x-b.x)>(a.w+b.w)/2||Math.abs(a.y-b.y)>(a.h+b.h)/2).toBe(true);
+        }
+      }
+      const tray=state.places.find(p=>p.key==='niche-tray')!, bowl=state.places.find(p=>p.key==='niche-bowl')!;
+      expect(bowl.x).toBe(tray.x);expect(bowl.y).toBe(tray.y);
+      expect(bowl.elevation-tray.elevation).toBeCloseTo(.9);
+    }
+  });
   it('retains the published guest room and individually editable fixtures',()=>{
     expect(room.id).toBe('loft46-v5');
     expect(room.floors[0].furniture.some(item=>item.id.startsWith('option-'))).toBe(false);
@@ -46,6 +75,58 @@ describe('the furnished loft',()=>{
     const changed=arrangement(layout,{...choices,changes:{[key]:'dial2'}});
     expect(changed.places.find(p=>p.key===key)?.piece.id).toBe('dial2');
     expect(changed.places.filter(p=>p.key!==key)).toEqual(original.places.filter(p=>p.key!==key));
+  });
+
+  it('keeps the same twelve supper places and coffee service with either chair set',()=>{
+    const layout=layouts.find(l=>l.id==='reception')!;
+    for(const seating of ['new','used'] as const){
+      const choice=economicalSupper(seating);
+      expect(fitIssue(layout,choice,shell)).toBe('');
+      const {places,seats}=arrangement(layout,choice);
+      expect(seats).toHaveLength(12);
+      expect(seats.filter(s=>s.bench)).toHaveLength(4);
+      expect(places.filter(p=>p.role==='chair').map(p=>p.piece.id)).toEqual(Array(8).fill(seating==='used'?'vienna-used':'white4'));
+      expect(places.find(p=>p.key==='niche-buffet')?.piece.id).toBe('gg120');
+    }
+  });
+
+  it('counts the only available Ridberg across both the dining room and the host desk',()=>{
+    const layout=layouts[0],changes={'chair-1-1':'ridberg-used'};
+    const one=setup(layout,{niche:'work',changes});
+    expect(arrangement(layout,one).issues).toEqual([]);
+    expect(arrangement(layout,{...one,changes:{...changes,'niche-host':'ridberg-used'}}).issues.join(' ')).toMatch(/один стул Ridberg/);
+    expect(fitIssue(layout,setup(layout,{changes:{chairs:'ridberg-used'}}),shell)).toMatch(/один стул Ridberg/);
+  });
+
+  it('keeps the dining, host and lounge seats distinct in the two furnished presets',()=>{
+    for(const choice of [economicalWorkshop(),economicalLounge()]){
+      const layout=layouts.find(l=>l.id===choice.layout)!;
+      expect(fitIssue(layout,choice,shell)).toBe('');
+      const {places,seats}=arrangement(layout,choice);
+      expect(seats).toHaveLength(12);
+      expect(places.filter(p=>p.key.startsWith('drink-'))).toHaveLength(12);
+      expect(measureRoute(shell,places).width).toBe(66);
+      const supplies=places.filter(p=>p.role==='niche').map(p=>p.piece.id);
+      if(choice.layout==='salon')expect(supplies).toEqual(expect.arrayContaining(['moroko-used','nasteka-used']));
+      else expect(supplies).toEqual(expect.arrayContaining(['chloe-used','credo110']));
+    }
+  });
+
+  it('reserves the single resale table when it is on coffee service',()=>{
+    const layout=layouts.find(l=>l.id==='reception')!,choice=economicalSupper();
+    const changes={...choice.changes,'niche-buffet':'brown120-used'};
+    expect(arrangement(layout,{...choice,changes}).issues).toEqual([]);
+    expect(arrangement(layout,{...choice,changes:{...changes,'table-3':'brown120-used'}}).issues.join(' ')).toMatch(/один прямоугольный стол/);
+  });
+
+  it('opens the inner vestibule door on the photographed hinge and fits two people at the budget rack',()=>{
+    const door=studioDoor(room.floors[0].doors.find(d=>d.id==='to-hall')!);
+    expect(door.swingDirection).toBe('right');
+    expect(room.floors[0].doors.find(d=>d.id==='to-hall')!.swingDirection).toBe('left');
+    const config=economicalSupper('used'),layout=layouts.find(l=>l.id===config.layout)!;
+    const {places}=arrangement(layout,config),guests=changingGuests(shell,places);
+    expect(guests).toHaveLength(2);
+    expect(measureRoute(shell,places,guests).width).toBe(54);
   });
 
   it('keeps the working area under the shelf clear and the oven feet on the chosen surface',()=>{

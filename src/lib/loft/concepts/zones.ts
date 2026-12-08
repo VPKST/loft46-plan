@@ -1,3 +1,4 @@
+import { washbasin, sinkFeed } from './roomFixtures';
 import { dining, footprint } from './placements';
 import { pieceById } from './pieces';
 import type { Config, Layout, Placement } from './types';
@@ -12,8 +13,9 @@ export function arrangement(layout:Layout,choice:Config) {
   const niche = choice.niche ?? layout.niche;
   function put(key:string, name:string, options:string[], defaultId:string, x:number,y:number,angle:number,elevation:number,role:string,choiceKey=key) {
     const chosen=choice.changes[choiceKey];
-    const hidden = chosen === 'none' && options.includes('none');
-    const piece = pieceById[!hidden && options.includes(chosen) ? chosen : defaultId];
+    const selected=options.includes(chosen)?chosen:defaultId;
+    const hidden=selected==='none';
+    const piece=pieceById[hidden?(defaultId==='none'?options[0]:defaultId):selected];
     const placed:Placement={key,choiceKey,options,name,piece,x,y,angle,elevation,role,hidden};
     result.places.push(placed);
     return placed;
@@ -37,24 +39,26 @@ export function arrangement(layout:Layout,choice:Config) {
   const changing=put('entry-stool','Место для переобувания',['stool-jer','saleev'],'stool-jer',175,248,0,0,'entry');
   changing.x=201-changing.piece.width/2;
   if(niche==='lounge'){
-    const sofa=put('niche-sofa','Диван в нише',['sofa-rimus','sofa-hippo','sofa-mix'],'sofa-rimus',815,85,270,2,'niche');
+    const sofa=put('niche-sofa','Диван в нише',['sofa-rimus','nasteka-used','favorit-used','sofa-hippo','sofa-mix'],'sofa-rimus',815,85,270,2,'niche');
     sofa.x=852-sofa.piece.depth/2;
-    const arm=put('niche-chair','Кресло в нише',['lounge-chenille','lounge-sibir','arm-smart'],'lounge-chenille',708,53,180,2,'niche');
+    const arm=put('niche-chair','Кресло в нише',['lounge-chenille','moroko-used','lounge-sibir','arm-smart'],'lounge-chenille',708,53,180,2,'niche');
     arm.y=15+arm.piece.depth/2;
   } else if(niche==='buffet'){
-    const cart=put('niche-buffet','Стол для подачи',['credo110','bari'],'credo110',815,110,270,2,'niche');
+    const cart=put('niche-buffet','Стол для подачи',['credo110','gg120','brown120-used','bari'],'credo110',815,110,270,2,'niche');
     cart.x=852-cart.piece.depth/2;
     const level=cart.piece.height+2.2;
-    put('niche-tray','Поднос на буфете',['tray-bamboo'],'tray-bamboo',cart.x,cart.y-19,270,level,'finish');
-    put('niche-bowl','Салатник на буфете',['diwali'],'diwali',cart.x,cart.y-19,270,level+1.6,'finish');
-    for(const [i,y] of [1,13].entries()){
+    const tray=put('niche-tray','Поднос или доска для подачи',['tray-bamboo','board-vetta'],'tray-bamboo',cart.x-6,cart.y-19,270,level,'finish');
+    put('niche-bowl','Салатник на буфете',['diwali'],'diwali',cart.x-6,cart.y-19,270,level+(tray.piece.id==='board-vetta'?.9:.81),'finish');
+    put('niche-jug','Кувшин на буфете',['jug-archimed','none'],'none',cart.x+13,cart.y-22,90,level,'finish');
+    put('niche-napkins','Салфетница на буфете',['napkin-compact','napkin-diamond','none'],'none',cart.x,cart.y+Math.min(41,cart.piece.width/2-5),0,level,'finish');
+    for(const [i,y] of [3,17].entries()){
       put('niche-cup-'+i,'Чашки на кофейном столе',['ami-mugs'],'ami-mugs',cart.x-14,cart.y+y,270,level,'finish');
     }
-    put('niche-plant','Зелень на буфете',['plant-wood','pot-carol'],'pot-carol',cart.x+5,cart.y+21,0,level,'finish');
+    put('niche-plant','Зелень на буфете',['plant-wood','pot-carol'],'pot-carol',cart.x+6,cart.y+17,0,level,'finish');
   } else if(niche==='work'){
     const desk=put('niche-desk','Стол ведущего',['traversi','credo110'],'traversi',801,83,270,2,'niche');
     desk.x=852-desk.piece.depth/2;
-    const chair=put('niche-host','Стул ведущего',['white4','gemlux2','dial2','astrea2','chill4'],'white4',0,desk.y,270,2,'niche');
+    const chair=put('niche-host','Стул ведущего',['white4','gemlux2','dial2','astrea2','chill4','monti-used','markus-used','vienna-used','ridberg-used','chloe-used','mareon-mint'],'white4',0,desk.y,270,2,'niche');
     chair.x=desk.x-desk.piece.depth/2-chair.piece.depth/2-2;
   } else {
     const base=put('niche-plinth','Подставка для растения',['low-plant'],'low-plant',822,36,0,2,'niche');
@@ -88,14 +92,17 @@ export function arrangement(layout:Layout,choice:Config) {
     microwave.x=support.x+support.piece.width/2-11-microwave.piece.depth/2;
     microwave.y=support.y-support.piece.depth/2+6+microwave.piece.width/2;
   }
+  put('kitchen-board','Разделочная доска на кухне',['board-vetta','none'],'none',841,317,90,86.2,'finish');
+  put('kitchen-jug','Кувшин на кухне',['jug-archimed','none'],'none',840,246,0,86.2,'finish');
   put('kitchen-kettle','Чайник у оливковых фасадов',['qcooker','matrena','kettle-sakura','kettle-olive'],'qcooker',811,324,180,86.2,'finish');
   put('kitchen-plinth','Цоколь под кухонными фасадами',['kick-pine','kick-jade','kick-oak','none'],'kick-pine',803,283,90,0,'finish');
 
-  const wallMirror=put('wc-mirror','Зеркало над умывальником',['mixline','argo'],'mixline',757,560,0,127,'wall');
+  const wallMirror=put('wc-mirror','Зеркало над умывальником',['mixline','argo'],'mixline',washbasin.x,560,0,127,'wall');
   wallMirror.y=562-wallMirror.piece.depth/2;
   put('wc-boiler','Фасад перед бойлером',['screen-boiler','screen-boiler-slat','none'],'screen-boiler',834,541,270,65,'wall');
   put('wc-pipes','Панель труб слева от унитаза',['screen-pipes','none'],'screen-pipes',851,455.5,270,1.5,'wall');
-  put('wc-drain','Панель под раковиной',['screen-drain','none'],'screen-drain',757,526,0,4,'wall');
+  put('wc-drain','Панель под раковиной',['screen-drain','none'],'screen-drain',washbasin.x,535,0,4,'wall');
+  put('wc-supply','Подводки сбоку от умывальника',['screen-supply','none'],'screen-supply',sinkFeed.x,559.8,0,sinkFeed.elevation-1,'wall');
 
   for(let i=0;i<2;i++){
     const blind=put('window-'+i,'Шторы у панорамного окна',['palermo','lm-blackout','deco110','iris','none'],
@@ -115,6 +122,16 @@ export function arrangement(layout:Layout,choice:Config) {
     const hang=Math.min(lamp.piece.height,top-221);
     lamp.piece={...lamp.piece,height:hang};
     lamp.elevation=top-hang-1;
+  }
+  const singleItems=new Set<string>();
+  for(const {piece,hidden} of result.places){
+    if(hidden||piece.available!==1)continue;
+    if(singleItems.has(piece.id)){
+      const label=piece.kind==='chair'?'стул '+piece.name.split(' · ')[0]:'прямоугольный стол 120 × 78 см';
+      result.issues.push('У продавца один '+label+'. Выберите для него одно место в этой расстановке.');
+      break;
+    }
+    singleItems.add(piece.id);
   }
   return result;
 }

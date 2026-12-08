@@ -26,6 +26,12 @@ function pattern(name){
       const warp=1.6*Math.sin(x+.70*Math.sin(y*2))+.65*Math.sin(2*x-y)+.29*Math.sin(x*5+.42*Math.cos(y));
       const ribbon=y*12+warp,rings=Math.cos(ribbon),fine=Math.sin(y*67+warp*3.4);
       value=245+3.1*Math.sin(y*2+.55*Math.sin(x))-7.5*Math.pow((rings+1)/2,4)-4.5*Math.pow((fine+1)/2,6)+noise*5;
+    }else if(name==='square-weave'){
+      const u=col*3%32,v=row*3%32;
+      const border=(u<3||v<3||u>28||v>28);
+      const inner=(u>=7&&u<=24&&v>=7&&v<=24)&&(u<=9||v<=9||u>=22||v>=22);
+      const corner=(u>=14&&u<=17&&v>=7&&v<=17)||(u>=14&&u<=24&&v>=15&&v<=17);
+      value=(border?205:inner||corner?217:246)+Math.cos(x*46+y*18)*2+noise*5;
     }else{
       const warp=Math.cos(x*32+.34*Math.sin(y*9)),weft=Math.cos(y*28+.36*Math.sin(x*5));
       value=240+4.4*warp+4.2*weft+3.4*Math.cos(x*16+y*14)*warp*weft+noise*5;
@@ -40,13 +46,17 @@ export function finishFor(piece,color,metallic){
   if(metallic)return null;
   const c=color.toLowerCase(),tone=piece.tone.toLowerCase(),frame=(piece.frame??'#b39a73').toLowerCase();
   if(c===tone){
-    if(['table','desk','side','tray'].includes(piece.kind)||piece.form==='bench-birch'||piece.form==='oak')return 'wood';
+    if(piece.form==='vanity')return 'wood';
+    if(['buttoned-vinyl','split-bucket'].includes(piece.form))return null;
+    if(piece.form==='favour-square')return 'square-weave';
+    if(['table','desk','side','tray','napkins'].includes(piece.kind)||piece.form==='bench-birch'||piece.form==='oak')return 'wood';
     if(['sofa','armchair','cushion','skirt','mat','floorlamp'].includes(piece.kind)||
-      piece.kind==='chair'&&['upholstered','arms','sled'].includes(piece.form)||
+      piece.kind==='chair'&&['upholstered','arms','sled','twin-oval'].includes(piece.form)||
       piece.kind==='blind'&&['roller','fabric'].includes(piece.form)||
       piece.kind==='stool'&&['round','box'].includes(piece.form))return 'woven';
   }
   if(c===frame){
+    if(piece.form==='favour-square')return 'woven';
     const value=parseInt(c.slice(1),16),r=value>>16,g=(value>>8)&255,b=value&255;
     if(r>g+8&&g>b+11&&!['screen','lamp','blind','plant'].includes(piece.kind))return 'wood';
   }
@@ -55,7 +65,7 @@ export function finishFor(piece,color,metallic){
 const pad4=n=>(4-n%4)%4;
 export function embedFinishes(glb){
   const jlen=glb.readUInt32LE(12),doc=JSON.parse(glb.subarray(20,20+jlen)),bin=glb.subarray(28+jlen);
-  const mats=doc.materials.filter(m=>m.name==='wood'||m.name==='woven');
+  const mats=doc.materials.filter(m=>['wood','woven','square-weave'].includes(m.name));
   if(!mats.length)return glb;
   const segments=[bin],byFinish=new Map();let total=bin.length;
   doc.images??=[];doc.textures??=[];doc.samplers??=[];

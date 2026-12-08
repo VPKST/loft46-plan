@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { onMount, type Component } from 'svelte';
+  import { onMount, tick, type Component } from 'svelte';
   import { asset, resolve } from '$app/paths';
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import type { Project } from '$lib/models/types';
   import { loadProject } from '$lib/stores/project';
   import { layouts } from '$lib/loft/concepts/layouts';
+  import { nicheNames, roomTitle, roomDescription, economicalSupper, economicalWorkshop, economicalLounge } from '$lib/loft/concepts/description';
   import { shots } from '$lib/loft/concepts/shots';
   import { pieceById } from '$lib/loft/concepts/pieces';
   import { arrangement } from '$lib/loft/concepts/zones';
@@ -14,10 +15,11 @@
   import { baseRoom, initialConfig, readSelection, selectionParams, makeConcept, downloadProject } from '$lib/loft/concepts/project';
   import type { Config, Niche } from '$lib/loft/concepts/types';
   import type { StudioView } from '$lib/loft/concepts/photographicView';
+  import type { StudioCamera } from '$lib/loft/concepts/cameraLink';
   import InstallationDetails from '$lib/loft/concepts/InstallationDetails.svelte';
   import PlanComparison from '$lib/loft/concepts/PlanComparison.svelte';
   let c=$state.raw<Config>(initialConfig()), base=$state.raw<Project|null>(null), project=$state.raw<Project|null>(null);
-  type ViewerExports={captureStudioPng:(maxEdge?:number)=>string|undefined};
+  type ViewerExports={captureStudioPng:(maxEdge?:number)=>string|undefined;currentStudioCamera:()=>StudioCamera|undefined};
   let Viewer=$state<Component<{presentation?:boolean;studio?:StudioView},ViewerExports>|null>(null);
   let liveViewer=$state<ViewerExports>();
   let mounted=$state(false),loading=$state(true),error=$state(''),status=$state(''),slot=$state('table-1'),overview=$state(false);
@@ -28,7 +30,47 @@
   const route=$derived(shell?measureRoute(shell,result.places):null);
   const guests=$derived(shell?changingGuests(shell,result.places):[]);
   const guestRoute=$derived(shell&&guests.length?measureRoute(shell,result.places,guests):route);
-  const corners:Record<Niche,string>={lounge:'Мягкий уголок',buffet:'Кофе и сервировка',portrait:'Фотозона',work:'Место ведущего'};
+  let busyEntry=$state(false);
+  let cameraReset=$state(0);
+  const shownRoute=$derived(c.mode==='plan' && busyEntry ? guestRoute : route);
+  const currentTitle=$derived(roomTitle(layout,c));
+  const description=$derived(roomDescription(layout,c,result.places));
+  const standardPhoto=$derived(!c.evening && !c.shaded && !c.extended && (!c.niche||c.niche===layout.niche) && !Object.keys(c.changes).length);
+  let thumbnails=$state.raw<Record<string,string>>({});
+  let rail=$state<HTMLElement>();
+  function previewImage(id:string) {
+    if(standardPhoto) return asset(('loft/concepts/previews/'+layout.id+'/'+id+'.webp') as 'loft/concepts/previews/long-supper/bench-front.webp');
+    return thumbnails[(project?.id??'')+'/'+Boolean(c.evening)+'/'+id]??plate(id);
+  }
+  function itemImage(id:string) {
+    return asset(('loft/concepts/items/'+id+'.webp') as 'loft/concepts/items/credo110.webp');
+  }
+  function painted(value:string) {
+    frame=value;
+    if(!value||c.mode!=='photo'||standardPhoto)return;
+    const key=(project?.id??'')+'/'+Boolean(c.evening)+'/'+shot.id;
+    if(thumbnails[key])return;
+    requestAnimationFrame(()=>{
+      if(frame!==value)return;
+      const source=canvas();if(!source||!source.width||!source.height)return;
+      const small=document.createElement('canvas');
+      small.width=186;small.height=248;
+      small.getContext('2d')?.drawImage(source,0,0,186,248);
+      const entries=Object.entries(thumbnails).slice(-47);
+      thumbnails={...Object.fromEntries(entries),[key]:small.toDataURL('image/webp',.81)};
+    });
+  }
+  async function stepShot(delta:number) {
+    const index=shots.findIndex(s=>s.id===shot.id);
+    chooseShot(shots[(index+delta+shots.length)%shots.length].id);
+    await tick();
+    const active=rail?.querySelector<HTMLElement>('[aria-pressed=true]');
+    if(active && rail)rail.scrollTo({left:active.offsetLeft-rail.offsetLeft-rail.clientWidth/2+active.offsetWidth/2,behavior:'smooth'});
+  }
+  function openPreset(choice:Config,focus:string){
+    compare=null;overview=false;slot=focus;
+    cameraReset++;update({...choice,shaded:false,camera:undefined});
+  }
   const extent=$derived(arrangement(layout,{...c,extended:!c.extended}).seats.length);
   const hasExtension=$derived(result.places.some(p=>p.role==='table'&&p.piece.lengthOpen));
   const chairs=$derived(result.places.filter(p=>p.role==='chair'));
@@ -55,7 +97,7 @@
     if(target&&allSlots.some(p=>p.key===target)){slot=target;status='';}
   }
   const studio=$derived<StudioView>({shot,plate:plate(shot.id),photo:c.mode==='photo',evening:c.evening,
-    overview:overview&&c.mode==='3d',onPick:pickFurnishing,onReady:value=>{frame=value;}});
+    overview:overview&&c.mode==='3d',savedCamera:c.camera,reset:cameraReset,onPick:pickFurnishing,onReady:painted});
   const loose=$derived(result.places.filter(p=>p.role==='niche'&&(p.piece.kind==='armchair'||p.piece.kind==='sofa')).reduce((n,p)=>n+(p.piece.kind==='sofa'?2:1),0));
   const measurements=(id:string)=>{const a=pieceById[id];return a?((a.lengthOpen?a.width+'–'+a.lengthOpen:a.width)+' × '+a.depth+' × '+a.height+' см').replaceAll('.',','):'';};
   let memo=new Map<string,string>();
@@ -66,13 +108,16 @@
     if(memo.size>180)memo.clear();memo.set(key,issue);return issue;
   }
   function update(part:Partial<Config>){
+    if(c.mode==='3d'&&!Object.hasOwn(part,'camera')&&!part.mode&&!part.angle){
+      const camera=liveViewer?.currentStudioCamera();if(camera)part={...part,camera};
+    }
     c={...c,...part};status='';
     if(!mounted)return;
     const url=new URL(location.href);url.search=selectionParams(c).toString();replaceState(url,page.state);
   }
   function chooseLayout(id:string){
     const l=layouts.find(x=>x.id===id);if(!l)return;
-    slot='table-1';compare=null;overview=false;update({layout:id,changes:{},extended:false,niche:undefined});
+    slot='table-1';compare=null;overview=false;cameraReset++;update({layout:id,changes:{},extended:false,niche:undefined,camera:undefined});
   }
   function selectItem(id:string){
     const k=chosen.key, changes={...c.changes,[k]:id};
@@ -85,23 +130,28 @@
     if(chosen.key==='chairs')for(const k of Object.keys(changes))if(k.startsWith('chair-'))delete changes[k];
     return objection({...c,changes});
   }
-  function chooseShot(id:string){overview=false;update({angle:id});}
-  function switchMode(mode:Config['mode']){overview=false;update({mode});}
-  async function share(){try{await navigator.clipboard.writeText(location.href);status='Ссылка на эту расстановку скопирована.';}catch{status=location.href;}}
+  function chooseShot(id:string){if(id!==c.angle)compare=null;overview=false;cameraReset++;update({angle:id,camera:undefined});}
+  function switchMode(mode:Config['mode']){overview=false;cameraReset++;update({mode,camera:undefined});}
+  function toggleOverview(){overview=!overview;cameraReset++;update({camera:undefined});}
+  async function share(){
+    if(c.mode==='3d')update({camera:liveViewer?.currentStudioCamera()});
+    try{await navigator.clipboard.writeText(location.href);status=c.mode==='3d'?'Ссылка на расстановку и выбранный 3D-ракурс скопирована.':'Ссылка на эту расстановку скопирована.';}
+    catch{status=location.href;}
+  }
   function canvas(){return canvasHost?.querySelector<HTMLCanvasElement>('canvas[data-plan3d-canvas]');}
   function snapshot(){
     if(!ready||c.mode==='plan')return;
     const url=liveViewer?.captureStudioPng();
     if(!url)return;
     const a=document.createElement('a');
-    a.download='Лофт 46 — '+layout.name+' — '+(overview?'Общий вид':shot.name)+'.png';
+    a.download='Лофт 46 — '+currentTitle+' — '+(overview?'Общий вид':shot.name)+'.png';
     a.href=url;
     a.click();
   }
-  function remember(){const el=canvas();if(!el||!ready)return;compare={url:el.toDataURL('image/png'),angle:c.angle,label:chosen?.piece.name??layout.name};status='Первый вид сохранён для сравнения. Выберите замену справа.';}
+  function remember(){const el=canvas();if(!el||!ready)return;compare={url:el.toDataURL('image/png'),angle:c.angle,label:chosen?.piece.name??currentTitle};status='Первый вид сохранён для сравнения. Выберите замену справа.';}
   onMount(()=>{
     document.documentElement.lang='ru';const init=readSelection(new URLSearchParams(location.search));
-    c=init;mounted=true;
+    c=init;overview=init.camera?.kind==='orbit'||init.camera?.kind==='walk';mounted=true;
     void Promise.all([baseRoom(),import('$lib/components/viewer3d/ThreeViewer.svelte')]).then(([p,m])=>{
       const checked=validSelection(layouts.find(l=>l.id===c.layout)!,c,shellGeometry(p.floors[0]));
       if(checked.notice||JSON.stringify(checked.choice.changes)!==JSON.stringify(c.changes))update(checked.choice);
@@ -126,7 +176,7 @@
   <div class="viewbar"><div class="modes" aria-label="Вид"><button class:on={c.mode==='photo'} aria-pressed={c.mode==='photo'} onclick={()=>switchMode('photo')}>Фото</button><button class:on={c.mode==='3d'} aria-pressed={c.mode==='3d'} onclick={()=>switchMode('3d')}>3D</button><button class:on={c.mode==='plan'} aria-pressed={c.mode==='plan'} onclick={()=>switchMode('plan')}>План</button></div><div class="lighttools"><button class="shade-control" aria-pressed={Boolean(c.shaded)} onclick={()=>update({shaded:!c.shaded})}>{c.shaded?'Открыть шторы':'Закрыть шторы'}</button><div class="day"><button class:on={!c.evening} aria-pressed={!c.evening} onclick={()=>update({evening:false})}>День</button><button class:on={c.evening} aria-pressed={c.evening} onclick={()=>update({evening:true})}>Вечер</button></div></div></div>
   <div class="stage" class:planview={c.mode==='plan'} class:comparison={compare&&compare.angle===c.angle&&c.mode==='photo'}>
    {#if error}<p role="alert">{error} <button onclick={()=>location.reload()}>Повторить</button></p>
-   {:else if c.mode==='plan'&&shell&&route}<PlanComparison {shell} places={result.places} seats={result.seats} route={guestRoute??route} {guests}/>
+   {:else if c.mode==='plan'&&shell&&route}<PlanComparison {shell} places={result.places} seats={result.seats} route={shownRoute??route} guests={busyEntry?guests:[]}/>
    {:else}
      {#if compare&&compare.angle===c.angle&&c.mode==='photo'}<div class="still"><img src={compare.url} alt={'Первый вид — '+compare.label}/><span>До замены</span></div>{/if}
      <div class="viewport" class:free={overview&&c.mode==='3d'} bind:this={canvasHost} style:background-image={c.mode==='photo'?'url("'+plate(shot.id)+'")':undefined}>
@@ -136,15 +186,25 @@
    {/if}
   </div>
   <div class="caption"><div><strong>{c.mode==='plan'?'Посадка и проходы':overview&&c.mode==='3d'?'Общий вид':shot.name}</strong><small>{c.mode==='photo'?shot.source+' · нажмите на мебель для замены':c.mode==='3d'?'Перетаскивание и масштабирование':'Предварительные обмеры · размеры в сантиметрах'}</small></div>
-  {#if c.mode==='photo'}<button disabled={!ready} onclick={()=>compare?compare=null:remember()}>{compare?'Убрать сравнение':'Сравнить замену'}</button>
-  {:else if c.mode==='3d'}<button onclick={()=>overview=!overview}>{overview?'К ракурсу':'Вид сверху и прогулка'}</button>{/if}</div>
-  <nav class="shots" aria-label="Ракурсы фотографий">{#each shots as s}<button class:chosen={c.angle===s.id} aria-pressed={c.angle===s.id} title={s.name} onclick={()=>chooseShot(s.id)}><img src={plate(s.id)} alt="" loading="lazy"/><span>{s.name}</span></button>{/each}</nav>
+  {#if c.mode==='plan'}<button class:checked={busyEntry} aria-pressed={busyEntry} onclick={()=>busyEntry=!busyEntry}>Гости у вешалки · {guests.length}</button>
+  {:else if c.mode==='photo'}<button disabled={!ready} onclick={()=>compare?compare=null:remember()}>{compare?'Убрать сравнение':'Сравнить замену'}</button>
+  {:else if c.mode==='3d'}<button onclick={toggleOverview}>{overview?'К ракурсу':'Вид сверху и прогулка'}</button>{/if}</div>
+  <div class="gallerybar"><label for="shot">Ракурс</label><select id="shot" value={shot.id} onchange={e=>chooseShot(e.currentTarget.value)}>{#each shots as s}<option value={s.id}>{s.name} · {s.source}</option>{/each}</select>
+   <div class="step"><button aria-label="Предыдущий ракурс" onclick={()=>stepShot(-1)}>‹</button><button aria-label="Следующий ракурс" onclick={()=>stepShot(1)}>›</button></div>
+  </div>
+  <nav class="shots" aria-label="Ракурсы фотографий" bind:this={rail}>{#each shots as s}<button class:chosen={c.angle===s.id} aria-pressed={c.angle===s.id} title={s.name} onclick={()=>chooseShot(s.id)}><img src={previewImage(s.id)} alt="" loading="lazy"/><span>{s.name}</span></button>{/each}</nav>
  </section>
  <aside>
   <label for="layout">Расстановка</label><select id="layout" value={layout.id} onchange={e=>chooseLayout(e.currentTarget.value)}>{#each layouts as l}<option value={l.id}>{l.name}</option>{/each}</select>
-  <h1>{layout.name}</h1><p class="desc">{layout.text}</p>
-  <div class="stats"><div><b>{result.seats.length}</b><span>за столами</span></div><div><b>{route?.width??'…'} <small>см</small></b><span>узкий проход</span></div>{#if loose}<div><b>+{loose}</b><span>в нише</span></div>{/if}</div>
-  <div class="doors"><b>{route?.at??'Проверяем маршрут'}</b><span>От тамбура через кухню. Расчёт с отодвинутыми стульями, точность сетки 3 см.</span></div>
+  <details class="quick-layouts"><summary>Бюджетные сочетания</summary><div class="preset">
+    <button onclick={()=>openPreset(economicalSupper('used'),'chairs')}>Ужин у лавки · стулья б/у</button>
+    <button onclick={()=>openPreset(economicalSupper(),'chairs')}>Ужин у лавки · новые стулья</button>
+    <button onclick={()=>openPreset(economicalWorkshop(),'niche-host')}>Мастер-класс · 12 участников и ведущий</button>
+    <button onclick={()=>openPreset(economicalLounge(),'niche-sofa')}>Разговор · два стола и диван</button>
+  </div></details>
+  <h1>{currentTitle}</h1><p class="desc">{description}</p>
+  <div class="stats"><div><b>{result.seats.length}</b><span>за столами</span></div><div><b>{shownRoute?.width??'…'} <small>см</small></b><span>узкий проход</span></div>{#if loose}<div><b>+{loose}</b><span>в нише</span></div>{/if}</div>
+  <div class="doors"><b>{shownRoute?.at??'Проверяем маршрут'}</b><span>{c.mode==='plan'&&busyEntry?'Гости раздеваются у вешалки.':'Тамбур свободен.'} Расчёт до санузла через кухню. Стулья отодвинуты на 30 см, шаг сетки 3 см.</span></div>
   {#if hasExtension}<button class="extend" aria-pressed={c.extended} onclick={()=>{const why=objection({...c,extended:!c.extended});if(why)status=why;else update({extended:!c.extended});}}>{c.extended?'Сложить столы':'Разложить столы'} <span>{extent} мест</span></button>{:else}<p class="fixed-seats">Фиксированная длина столов · {result.seats.length} мест</p>{/if}
   <div class="rule"></div>
   <label for="corner">Назначение ниши</label>
@@ -152,11 +212,11 @@
     const niche=e.currentTarget.value as Niche;
     const next={...c,niche};const why=objection(next);
     if(why){status=why;e.currentTarget.value=c.niche??layout.niche;}else update({niche});
-  }}>{#each Object.entries(corners) as [id,name]}<option value={id}>{name}</option>{/each}</select>
+  }}>{#each Object.entries(nicheNames) as [id,name]}<option value={id}>{name}</option>{/each}</select>
   <label for="item">Что заменить</label>
   <select id="item" value={chosen?.key??slot} onchange={e=>{slot=e.currentTarget.value;status='';}}>{#each allSlots as p}<option value={p.key}>{p.name}</option>{/each}</select>
-  <div class="picks">{#each options as o}{@const why=blocked(o.id)}<button class:selected={activeItem===o.id} aria-pressed={activeItem===o.id} disabled={Boolean(why)&&activeItem!==o.id} onclick={()=>selectItem(o.id)}><i style:background={o.tone}></i><span><b>{o.name}</b><small>{measurements(o.id)}</small>{#if why}<em>{why}</em>{/if}</span><strong aria-hidden="true">{activeItem===o.id?'✓':''}</strong></button>{/each}
-  {#if mayRemove}<button class:selected={activeItem==='none'} aria-pressed={activeItem==='none'} onclick={()=>selectItem('none')}><i class="empty"></i><span><b>{chosen.key==='drinkware'?'Убрать стаканы со столов':chosen.key==='window-treatment'?'Окно без штор':chosen.key==='kitchen-plinth'?'Открытые ножки':chosen.key==='kitchen-microwave'?'Убрать СВЧ и её опору':chosen.key.startsWith('wc-')?'Открытый доступ':'Только существующий свет'}</b></span><strong aria-hidden="true">{activeItem==='none'?'✓':''}</strong></button>{/if}
+  <div class="picks">{#each options as o}{@const why=blocked(o.id)}<button class:selected={activeItem===o.id} aria-pressed={activeItem===o.id} disabled={Boolean(why)&&activeItem!==o.id} onclick={()=>selectItem(o.id)}><img class="itemphoto" src={itemImage(o.id)} alt="" loading="lazy"/><span><b>{o.name}</b><small>{measurements(o.id)}</small>{#if why}<em>{why}</em>{/if}</span><strong aria-hidden="true">{activeItem===o.id?'✓':''}</strong></button>{/each}
+  {#if mayRemove}<button class:selected={activeItem==='none'} aria-pressed={activeItem==='none'} onclick={()=>selectItem('none')}><i class="empty"></i><span><b>{chosen.key==='drinkware'?'Убрать стаканы со столов':chosen.key==='window-treatment'?'Окно без штор':chosen.key==='kitchen-plinth'?'Открытые ножки':chosen.key==='kitchen-microwave'?'Убрать СВЧ и её опору':['kitchen-board','kitchen-jug','niche-jug','niche-napkins'].includes(chosen.key)?'Оставить поверхность свободной':chosen.key.startsWith('wc-')?'Открытый доступ':'Только существующий свет'}</b></span><strong aria-hidden="true">{activeItem==='none'?'✓':''}</strong></button>{/if}
   </div>
   {#if chosen?.piece.note&&!chosen.hidden}<p class="note">{chosen.piece.note}</p>{/if}
   <div class="actions"><a class="primary" data-sveltekit-reload href={resolve('/editor')+'?'+selectionParams(c)}>Открыть в редакторе ↗</a><button onclick={share}>Ссылка</button><button disabled={!ready||c.mode==='plan'} onclick={snapshot}>Снять PNG</button><button disabled={loading||!project} onclick={()=>project&&downloadProject(project)}>Скачать проект</button></div>
@@ -165,6 +225,14 @@
  </aside>
 </div></main>
 <style>
+.gallerybar{display:flex;align-items:center;gap:8px;margin:2px 0 5px}
+.gallerybar label{margin:0}.gallerybar select{width:auto;max-width:calc(100% - 110px);padding:4px 20px 4px 8px;font-size:12px}
+.step{display:flex;gap:4px;margin-left:auto}.step button{border:1px solid var(--line);border-radius:5px;width:32px;height:29px;font:21px/1 Georgia,serif;background:#fffef9}
+.quick-layouts{margin-top:7px;color:#425945}.quick-layouts summary{width:fit-content;cursor:pointer;font-size:13px}.preset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-top:5px}.preset button{text-align:left;border:1px solid #ced5c7;border-radius:4px;background:#f2f4ea;padding:5px 7px;font-size:12px;color:#425945}
+.itemphoto{width:64px;height:46px;object-fit:contain;flex:none;border-radius:4px;background:#f4f3ec}
+.caption button.checked{background:#e2eadb;border-color:#688267}
+@media(max-width:780px){.itemphoto{width:50px;height:40px}.gallerybar{gap:5px}.gallerybar select{max-width:calc(100% - 109px)}}
+
 .corner-select{margin-bottom:10px}.picks i.empty{background:linear-gradient(135deg,#faf9f2 47%,#a2ac9b 48% 52%,#faf9f2 53%)}
 .lighttools{display:flex;align-items:center;gap:7px}.shade-control{padding:6px 9px;background:transparent;border:1px solid var(--line);border-radius:5px;font-size:12px}.fixed-seats{margin:6px 0;color:var(--muted);font-size:12px}
 .studio{--ink:#293b30;--muted:#657065;--line:#d6daca;--paper:#f9f8f2;--pine:#334d3c;min-height:100dvh;background:var(--paper);color:var(--ink);font:14px/1.43 system-ui,-apple-system,Arial,sans-serif;color-scheme:light}header{height:63px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,3vw,48px);gap:10px;background:#fffef9}.wordmark{display:flex;align-items:center;gap:12px;font-size:15px}.wordmark strong{font:600 24px/1 Georgia,serif;letter-spacing:-.7px}.wordmark span:not(.emblem){color:#9ba38f}.emblem{display:grid;place-items:center;background:var(--pine);color:#fffce9;border-radius:6px;width:34px;height:34px;font:26px Georgia,serif}header a{color:var(--ink);text-decoration:none;font-size:13px;border-bottom:1px solid #9fa997}

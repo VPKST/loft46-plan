@@ -156,7 +156,7 @@
         }
       }
 
-      if (url.searchParams.has('layout')) {
+      if (url.searchParams.has('layout') || url.searchParams.has('preset')) {
         const [{ readSelection, makeConcept,baseRoom },{ layouts },{ arrangement },{ validSelection },{ shellGeometry }] = await Promise.all([
           import('$lib/loft/concepts/project'), import('$lib/loft/concepts/layouts'), import('$lib/loft/concepts/zones'),
           import('$lib/loft/concepts/selection'),import('$lib/loft/concepts/clearance')

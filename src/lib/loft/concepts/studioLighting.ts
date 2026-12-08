@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import type { FurnitureItem } from '$lib/models/types';
 import { placedFurnitureY } from '$lib/utils/furnitureElevation';
+import { furnitureDepthOffsets } from '$lib/utils/depthOrder';
 
 /** A continuous lighting map makes curved glass, brushed metal and varnish catch the window. */
 function roomRadiance(evening:boolean) {
@@ -60,13 +61,17 @@ export class StudioMirrors{
 
   rebuild(items:FurnitureItem[]) {
     this.clear();
-    for(const item of items){
+    const depthOffsets = furnitureDepthOffsets(items);
+    for(const [index,item] of items.entries()){
       if(!['option-wc-mirror','option-entry-mirror'].includes(item.id)||!item.width||!item.depth||!item.height)continue;
       const round=item.customModelId==='lc-mixline',cabinet=item.customModelId==='lc-argo';
       const geometry=round?new THREE.CircleGeometry(item.width/2-.65,64):
         new THREE.PlaneGeometry(item.width-(cabinet?1.45:2.6),item.height-(cabinet?1.3:2.6));
       const mesh=new Reflector(geometry,{color:0xb8c0bb,textureWidth:448,textureHeight:448,clipBias:.001,multisample:0});
-      const turn=item.rotation*Math.PI/180,offset=item.depth/2+(cabinet?.16:.09);
+      // The glass and its frame must use the same depth bias as the exported furniture.
+      // Otherwise the grey backing can win the depth test in front of the reflection.
+      Object.assign(mesh.material, depthOffsets[index]);
+      const turn=item.rotation*Math.PI/180,offset=item.depth/2+(cabinet?.20:.13);
       mesh.rotation.y=Math.PI-turn;
       mesh.position.set(item.position.x+Math.sin(turn)*offset,placedFurnitureY(item)+(round?item.width:item.height)/2,item.position.y-Math.cos(turn)*offset);
       mesh.matrixAutoUpdate=false;

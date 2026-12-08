@@ -1,3 +1,4 @@
+import { studioDoor, washbasin } from './roomFixtures';
 import type { Floor } from '$lib/models/types';
 import { doorSymbol } from '$lib/utils/doorSymbol';
 import { footprint } from './placements';
@@ -14,7 +15,7 @@ export function shellGeometry(floor:Floor) {
   const solids:Box[]=[],walls:Box[]=[],leaves:Box[]=[],arcs:Arc[]=[];
   for(const wall of floor.walls) {
     const {start:a,end:b}=wall,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
-    const doors=floor.doors.filter(d=>d.wallId===wall.id).sort((a,b)=>a.position-b.position);
+    const doors=floor.doors.filter(d=>d.wallId===wall.id).map(studioDoor).sort((a,b)=>a.position-b.position);
     let at=0;
     function segment(end:number) {
       if(end<=at) return;
@@ -37,6 +38,10 @@ export function shellGeometry(floor:Floor) {
   }
   for(const [id,name] of Object.entries({'hall-bench':'лавка','radiator-window':'конвектор под окном','radiator-end':'боковой прибор отопления','olive-sink':'кухонные шкафы','fridge':'холодильник','bath-toilet':'унитаз','bath-vanity':'тумба раковины','hall-mural-wall':'выступ стены'})){
     const o=floor.furniture.find(f=>f.id===id); if(!o || !o.width || !o.depth) continue;
+    if(id==='bath-vanity'){
+      solids.push({id,name,x:washbasin.x,y:washbasin.y,w:washbasin.width,h:washbasin.depth});
+      continue;
+    }
     const quarter=Math.abs(o.rotation%180)===90;
     solids.push({id,name,x:o.position.x,y:o.position.y,w:quarter?o.depth:o.width,h:quarter?o.width:o.depth});
   }
@@ -76,13 +81,19 @@ function intersectsDoorSweep(rect:Rect, arcs:Arc[]):boolean {
 export function changingGuests(shell:Shell, places:Placement[]): Box[] {
   const fixtures=[...shell.walls,...shell.solids,...obstacles(places)];
   const guests:Box[]=[];
-  for(const x of [65,155]){
-    const candidates=[211,202,192,181,168,155];
-    for(const y of candidates){
-      const guest:Box={x,y,w:50,h:48,id:'guest-'+guests.length,name:'Гость в тамбуре'};
-      if([...fixtures,...guests].some(o=>intersection(guest,o)) || intersectsDoorSweep(guest,shell.arcs))continue;
-      guests.push(guest);
-      break;
+  for(const hookX of [65,155]){
+    // A guest can step slightly to either side of the hook while hanging a coat.
+    // Keep each shoulder envelope within reach and clear the whole swing of the door.
+    let found=false;
+    for(const x of [hookX,hookX-13,hookX+13]){
+      for(const y of [211,202,192,181,168,155]){
+        const guest:Box={x,y,w:50,h:48,id:'guest-'+guests.length,name:'Гость в тамбуре'};
+        if([...fixtures,...guests].some(o=>intersection(guest,o)) || intersectsDoorSweep(guest,shell.arcs))continue;
+        guests.push(guest);
+        found=true;
+        break;
+      }
+      if(found)break;
     }
   }
   return guests;

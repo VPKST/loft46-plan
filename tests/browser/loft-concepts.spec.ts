@@ -46,3 +46,50 @@ test('photo, model and plinth choices reopen without a local import',async({page
   await page.getByRole('button',{name:'План',exact:true}).click();
   await expect(page.getByRole('img',{name:/отодвинутые стулья/})).toBeVisible();
 });
+
+test('a rotated view stays with a chair replacement and reopens from its shared URL',async({page})=>{
+  await page.goto('/concepts/?layout=long-supper&angle=from-entry&mode=3d');
+  const canvas=page.locator('canvas[data-plan3d-canvas]');
+  await expect(canvas).toHaveAttribute('data-studio-ready','true',{timeout:45_000});
+  const share=page.getByRole('button',{name:'Ссылка',exact:true});
+  await share.click();
+  const camera=()=>new URL(page.url()).searchParams.get('cam');
+  const initial=camera();
+  const area=(await canvas.boundingBox())!;
+  await page.mouse.move(area.x+area.width*.50,area.y+area.height*.47);
+  await page.mouse.down();await page.mouse.move(area.x+area.width*.59,area.y+area.height*.49,{steps:10});await page.mouse.up();
+  await page.selectOption('#item','chair-1-1');
+  await page.getByRole('button',{name:/DiAlOff/}).click();
+  await expect(page).toHaveURL(/p.chair-1-1=dial2/);
+  await share.click();
+  const chosen=camera()!;
+  expect(chosen).toMatch(/^m,/);expect(chosen).not.toBe(initial);
+  await page.reload();await expect(canvas).toHaveAttribute('data-studio-ready','true',{timeout:45_000});
+  await share.click();expect(camera()).toBe(chosen);
+  await page.getByRole('button',{name:'Вид сверху и прогулка',exact:true}).click();
+  await page.getByRole('button',{name:'Прогулка',exact:true}).click();
+  await page.getByRole('button',{name:'Шаг вперёд'}).click();await share.click();
+  const walked=camera()!;expect(walked).toMatch(/^w,/);
+  await page.reload();
+  await expect(page.getByRole('button',{name:'Прогулка',exact:true})).toHaveAttribute('aria-pressed','true',{timeout:45_000});
+  await share.click();expect(camera()).toBe(walked);
+});
+
+test('the vestibule camera shows the room from a budget preset while the front door is open',async({page})=>{
+  await page.goto('/concepts/?preset=dinner&angle=entry&mode=3d');
+  const view=page.locator('canvas[data-plan3d-canvas]');
+  await expect(view).toHaveAttribute('data-studio-frame',/\/entry\/false\/false\/false\/true/,{timeout:45_000});
+  await expect(page.locator('#layout')).toHaveValue('reception');
+  const tonalRange=await view.evaluate(canvas=>{
+    const sample=document.createElement('canvas');
+    sample.width=36;sample.height=48;
+    const ctx=sample.getContext('2d')!;
+    ctx.drawImage(canvas as HTMLCanvasElement,0,0,36,48);
+    const bytes=ctx.getImageData(0,0,36,48).data;
+    const tones=Array.from({length:36*48},(_,i)=>(bytes[i*4]+bytes[i*4+1]+bytes[i*4+2])/3).sort((a,b)=>a-b);
+    return tones[Math.floor(tones.length*.9)]-tones[Math.floor(tones.length*.1)];
+  });
+  expect(tonalRange).toBeGreaterThan(30);
+  await page.getByRole('button',{name:'План',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Гости у вешалки · 2'})).toBeVisible();
+});
