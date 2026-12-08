@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { asset,resolve } from '$app/paths';
-  import { products, type PhotoFit } from './photoAlbum';
+  import { resolve } from '$app/paths';
+  import { products, photoURL, type PhotoFit } from './photoAlbum';
   let {selected,photographs,choose,openModel}:{
     selected:PhotoFit|null;photographs:PhotoFit[];choose:(p:PhotoFit)=>void;openModel:(mode:'3d'|'plan')=>void;
   }=$props();
@@ -9,7 +9,6 @@
   const paired=$derived(selected?.family?photographs.filter(p=>p.family===selected?.family):[]);
   const position=$derived(selected?photographs.findIndex(p=>p.id===selected?.id):-1);
   const related=$derived(selected?photographs.filter(p=>p.zone===selected?.zone):photographs);
-  const imageURL=(p:PhotoFit,thumb=false)=>asset(('loft/concepts/photos/'+(thumb?'thumbs/':'')+p.id+'.webp') as 'loft/concepts/photos/kitchen.webp');
   function select(photo:PhotoFit){message='';choose(photo);}
   function step(n:number){select(photographs[(position+n+photographs.length)%photographs.length]);}
   async function share(){try{await navigator.clipboard.writeText(location.href);message='Ссылка на этот кадр скопирована.';}catch{message=location.href;}}
@@ -38,8 +37,8 @@
       </div>
       {#if selected}
         <div class="stage" class:pair={Boolean(pinned&&pinned.id!==selected.id)}>
-          {#if pinned&&pinned.id!==selected.id}<figure><img src={imageURL(pinned)} alt={pinned.name}/><figcaption>{pinned.name}</figcaption></figure>{/if}
-          <figure><img data-photo-fit={selected.id} bind:this={photoElement} src={imageURL(selected)} alt={selected.name+'. '+selected.description} width="1080" height="1440" decoding="async" fetchpriority="high"/>
+          {#if pinned&&pinned.id!==selected.id}<figure><img src={photoURL(pinned)} alt={pinned.name}/><figcaption>{pinned.name}</figcaption></figure>{/if}
+          <figure><img data-photo-fit={selected.id} bind:this={photoElement} src={photoURL(selected)} alt={selected.name+'. '+selected.description} width="1080" height="1440" decoding="async" fetchpriority="high"/>
           {#if pinned&&pinned.id!==selected.id}<figcaption>{selected.name}</figcaption>{/if}</figure>
         </div>
         <div class="photo-tools"><span>Фотопримерка · ImageGen</span><button aria-pressed={Boolean(pinned)} onclick={()=>{pinned=pinned?null:selected;message=pinned?'Первый кадр закреплён. Выберите второй.':'';}}>{pinned?'Закончить сравнение':'Сравнить кадры'}</button><button onclick={save}>Скачать PNG</button></div>
@@ -47,7 +46,7 @@
         <div class="empty"><h1>Для этой комбинации пока нет фотопримерки</h1><p>Выбранные предметы и освещение доступны в модели. Ниже можно открыть готовый кадр со своим набором товаров.</p><button class="primary" onclick={()=>openModel('3d')}>Посмотреть выбранное в 3D</button></div>
       {/if}
       <nav class="zones" aria-label="Зоны лофта">{#each zones as z}<button aria-pressed={selected?.zone===z} onclick={()=>select(photographs.find(p=>p.zone===z)!)}>{z}</button>{/each}</nav>
-      <nav class="frames" aria-label="Готовые кадры">{#each related as p}<button aria-pressed={p.id===selected?.id} onclick={()=>select(p)}><img src={imageURL(p,true)} width="96" height="78" loading="lazy" decoding="async" alt=""/><span>{p.name}</span></button>{/each}</nav>
+      <nav class="frames" aria-label="Готовые кадры">{#each related as p}<button aria-pressed={p.id===selected?.id} onclick={()=>select(p)}><img src={photoURL(p,true)} width="96" height="78" loading="lazy" decoding="async" alt=""/><span>{p.name}</span></button>{/each}</nav>
     </section>
     {#if selected}<aside>
       <p class="zone">{selected.zone}</p><h1>{selected.name}</h1><p class="intro">{selected.description}</p>

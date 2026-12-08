@@ -7,7 +7,7 @@ import { shots } from '$lib/loft/concepts/shots';
 import { arrangement } from '$lib/loft/concepts/zones';
 import { economicalSupper, economicalWorkshop, economicalLounge, readPreset } from '$lib/loft/concepts/description';
 import { cameraParam, readCamera } from '$lib/loft/concepts/cameraLink';
-import { studioDoor, kitchenCounter } from '$lib/loft/concepts/roomFixtures';
+import { studioDoor, kitchenCounter, liningDepth } from '$lib/loft/concepts/roomFixtures';
 import { footprint } from '$lib/loft/concepts/placements';
 import { changingGuests, clashes, measureRoute, shellGeometry } from '$lib/loft/concepts/clearance';
 import { fitIssue, validSelection } from '$lib/loft/concepts/selection';
@@ -36,6 +36,13 @@ describe('the furnished loft',()=>{
       expect(shot.position[1]).toBe(shot.target[1]);
       expect(shot.position[2]).toBe(shot.target[2]);
     }
+  });
+  it('uses a constant depth bias for the tile lining behind the painted dining wall',()=>{
+    const tile=room.floors[0].furniture.find(p=>p.id==='wc-door-lining')!;
+    const bench=room.floors[0].furniture.find(p=>p.id==='hall-bench')!;
+    const depth={polygonOffset:true as const,polygonOffsetFactor:-2,polygonOffsetUnits:-6};
+    expect(liningDepth(tile,depth)).toEqual({...depth,polygonOffsetFactor:0});
+    expect(liningDepth(bench,depth)).toBe(depth);
   });
   it('retains the chosen paint, access grille and heater guards when a photo link is reopened',()=>{
     for(const photo of photographs){

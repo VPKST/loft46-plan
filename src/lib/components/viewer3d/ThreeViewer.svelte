@@ -61,6 +61,7 @@
   import CameraControls from '$lib/loft/CameraControls.svelte';
   import { walkingWalls, walkWithinWalls, stepFromPad, doorwayCenter, bathroomView, walkDoorAngle, type WalkStart } from '$lib/loft/walk';
   let barriers: ReturnType<typeof walkingWalls> = [];
+  import { liningDepth } from '$lib/loft/concepts/roomFixtures';
   import { cutawayFloor } from '$lib/loft/cutaway';
 
   import { pieceById } from '$lib/loft/concepts/pieces';
@@ -1945,7 +1946,7 @@
     for (const [i, fi] of floor.furniture.entries()) {
       const track=Boolean(studio&&fi.customModelId);
       const onLoaded=track?(model:THREE.Group)=>{model.userData.studioAssetPending=false;markSceneDirty();}:markSceneDirty;
-      const model = createPlacedFurnitureModel(fi, onLoaded, get(currentProject) ?? undefined, furnitureOffsets[i]);
+      const model = createPlacedFurnitureModel(fi, onLoaded, get(currentProject) ?? undefined, liningDepth(fi,furnitureOffsets[i]));
       if (model) {
         if(track)model.userData.studioAssetPending=true;
         model.userData.pick = { kind: 'furniture', id: fi.id } satisfies PickTag;

@@ -1,3 +1,4 @@
+import { asset } from '$app/paths';
 import data from './photofits.json';
 import { economicalBanquet, economicalLounge, economicalSupper, economicalWorkshop } from './description';
 import { layouts } from './layouts';
@@ -7,6 +8,11 @@ import type { Config, TreePaint } from './types';
 export type PhotoFit = (typeof data.photos)[number];
 export const photographs = data.photos;
 export const products: Record<string,{name:string;size:string;url:string}> = data.products;
+
+export function photoURL(photo:PhotoFit,thumb=false){
+  const filename='loft/concepts/photos/'+(thumb?'thumbs/':'')+photo.id+'.webp';
+  return asset(filename as 'loft/concepts/photos/kitchen.webp')+'?v='+data.revision;
+}
 
 export function photoConfig(photo:PhotoFit, current:Config):Config {
   let proposed:Config;

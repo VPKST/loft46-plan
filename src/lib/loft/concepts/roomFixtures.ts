@@ -1,4 +1,5 @@
-import type { Door } from '$lib/models/types';
+import type { DepthOffset } from '$lib/utils/depthOrder';
+import type { Door, FurnitureItem } from '$lib/models/types';
 
 // Dimensions and offsets traced from the two photographs of the suspended sink cabinet.
 export const washbasin = { x:747, y:545, width:46, depth:28, height:94.3 };
@@ -14,4 +15,11 @@ export const kitchenCounter = {
 export function studioDoor(door:Door):Door {
   if(door.id!=='to-hall')return door;
   return {...door,swingDirection:'right',frameColor:'#e7e4dc',leafStyle:'victorian'};
+}
+
+const tileLinings=new Set(['wc-end-tile','wc-side-tile','wc-door-tile','lc-existing-clay-end','lc-existing-clay-side','lc-existing-clay-door']);
+
+/** At grazing angles a slope-based depth bias can project the edge of these tiles through the opposite wall. */
+export function liningDepth(item:FurnitureItem,depth:DepthOffset):DepthOffset {
+  return item.customModelId&&tileLinings.has(item.customModelId)?{...depth,polygonOffsetFactor:0}:depth;
 }

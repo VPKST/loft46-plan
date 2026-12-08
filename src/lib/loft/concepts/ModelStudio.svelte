@@ -13,7 +13,7 @@
   import { shellGeometry, measureRoute, changingGuests } from '$lib/loft/concepts/clearance';
   import { itemOptions, fitIssue, validSelection } from '$lib/loft/concepts/selection';
   import { baseRoom, initialConfig, selectionParams, makeConcept, downloadProject } from '$lib/loft/concepts/project';
-  import { previewForAngle } from './photoAlbum';
+  import { previewForAngle,photoURL } from './photoAlbum';
   import type { Config, Niche, TreePaint } from '$lib/loft/concepts/types';
   import type { StudioView } from '$lib/loft/concepts/photographicView';
   import type { StudioCamera } from '$lib/loft/concepts/cameraLink';
@@ -70,7 +70,7 @@
   const options=$derived(chosen?itemOptions(chosen).map(id=>pieceById[id]).filter(Boolean):[]);
   const activeItem=$derived(chosen?.hidden?'none':chosen?.piece.id);
   const mayRemove=$derived(chosen?.options?.includes('none')??false);
-  const thumbnail=(angle:string)=>asset(('loft/concepts/photos/thumbs/'+previewForAngle(angle,c).id+'.webp') as 'loft/concepts/photos/thumbs/kitchen.webp');
+  const thumbnail=(angle:string)=>photoURL(previewForAngle(angle,c),true);
   let frame=$state('');
   const ready=$derived(!loading && project && frame===[project.id,shot.id,c.mode==='photo',c.evening,overview&&c.mode==='3d'].join('/'));
   function pickFurnishing(key:string){

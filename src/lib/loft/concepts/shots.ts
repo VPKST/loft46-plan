@@ -242,13 +242,13 @@ export const shots: Shot[] = [
     "source": "Архив",
     "aspect": 0.75,
     "position": [
-      375,
-      123,
+      275,
+      147,
       445
     ],
     "target": [
-      560,
-      123,
+      555,
+      147,
       445
     ],
     "fov": 74.2835,
