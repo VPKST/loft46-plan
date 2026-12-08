@@ -75,13 +75,18 @@ test('a rotated view stays with a chair replacement and reopens from its shared 
   await share.click();expect(camera()).toBe(walked);
 });
 
-test('a shared walk preserves a subject at its original distance',async({page})=>{
-  const closeSubject='w,0,350,160,230,380,157,280,52';
+test('a shared walk preserves the lens height and distance to a close subject',async({page})=>{
+  const closeSubject='w,0,694,130,101,824,81,108,52';
   const link='/concepts/?preset=dinner&mode=3d&cam='+encodeURIComponent(closeSubject);
   await page.goto(link);
   await expect(page.locator('canvas[data-plan3d-canvas]')).toHaveAttribute('data-studio-ready','true',{timeout:45_000});
   await page.getByRole('button',{name:'Ссылка',exact:true}).click();
   expect(new URL(page.url()).searchParams.get('cam')).toBe(closeSubject);
+  await page.getByRole('button',{name:'Шаг вперёд',exact:true}).click();
+  await page.getByRole('button',{name:'Ссылка',exact:true}).click();
+  const next=new URL(page.url()).searchParams.get('cam')!;
+  expect(next).not.toBe(closeSubject);
+  expect(next.split(',')[3]).toBe('130');
 });
 
 test('the vestibule camera shows the room from a budget preset while the front door is open',async({page})=>{

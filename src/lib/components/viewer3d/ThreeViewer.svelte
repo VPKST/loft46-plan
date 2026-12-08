@@ -88,7 +88,10 @@
       const saved=!view.photo&&view.savedCamera;
       if(saved&&framedContext){
         if(view.overview && section!==saved.section){section=saved.section;rebuildScene(true);}
-        if(saved.kind==='walk'&&view.overview)enterWalkthroughMode();
+        if(saved.kind==='walk'&&view.overview){
+          eyeHeight=saved.eye[1]-activeFloorElevation;
+          enterWalkthroughMode();
+        }
         const damping=controls.enableDamping;controls.enableDamping=false;
         if(!walkthroughMode)controls.update();
         camera.position.fromArray(saved.eye);controls.target.fromArray(saved.target);
