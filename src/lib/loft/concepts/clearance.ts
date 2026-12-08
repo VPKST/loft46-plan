@@ -1,4 +1,4 @@
-import { studioDoor, washbasin } from './roomFixtures';
+import { studioDoor, washbasin, kitchenCounter } from './roomFixtures';
 import type { Floor } from '$lib/models/types';
 import { doorSymbol } from '$lib/utils/doorSymbol';
 import { footprint } from './placements';
@@ -38,6 +38,10 @@ export function shellGeometry(floor:Floor) {
   }
   for(const [id,name] of Object.entries({'hall-bench':'лавка','radiator-window':'конвектор под окном','radiator-end':'боковой прибор отопления','olive-sink':'кухонные шкафы','fridge':'холодильник','bath-toilet':'унитаз','bath-vanity':'тумба раковины','hall-mural-wall':'выступ стены'})){
     const o=floor.furniture.find(f=>f.id===id); if(!o || !o.width || !o.depth) continue;
+    if(id==='olive-sink'){
+      solids.push({id,name,x:kitchenCounter.x,y:kitchenCounter.y,w:kitchenCounter.depth,h:kitchenCounter.width});
+      continue;
+    }
     if(id==='bath-vanity'){
       solids.push({id,name,x:washbasin.x,y:washbasin.y,w:washbasin.width,h:washbasin.depth});
       continue;
@@ -104,10 +108,7 @@ export function clashes(places:Placement[], shell:Shell):string[] {
   for(let i=0;i<rects.length;i++){
     const r=rects[i],p=places.find(o=>o.key===r.id)!;
     for(const s of [...shell.walls,...shell.leaves,...shell.solids]){
-      // The short eastern end of the oven shelf is above the dry wooden edge of the worktop.
-      // Its brackets clear the top of the cabinet doors. The sink/tap begin farther east.
-      const aboveDryCorner=p.piece.id==='mw-wall-shelf' && s.id==='olive-sink' && p.elevation>=88 && r.x+r.w/2<=814 && r.y+r.h/2<=280;
-      if(!aboveDryCorner&&intersection(r,s,0.8))results.add(p.name+' пересекает '+s.name+'.');
+      if(intersection(r,s,0.8))results.add(p.name+' пересекает '+s.name+'.');
     }
     if(intersectsDoorSweep(r,shell.arcs))results.add('Открывающееся полотно задевает '+p.name.toLowerCase()+'.');
     for(let j=0;j<i;j++){

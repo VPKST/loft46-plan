@@ -5,7 +5,7 @@ import { shots } from '$lib/loft/concepts/shots';
 import { arrangement } from '$lib/loft/concepts/zones';
 import { economicalSupper, economicalWorkshop, economicalLounge, readPreset } from '$lib/loft/concepts/description';
 import { cameraParam, readCamera } from '$lib/loft/concepts/cameraLink';
-import { studioDoor } from '$lib/loft/concepts/roomFixtures';
+import { studioDoor, kitchenCounter } from '$lib/loft/concepts/roomFixtures';
 import { footprint } from '$lib/loft/concepts/placements';
 import { changingGuests, clashes, measureRoute, shellGeometry } from '$lib/loft/concepts/clearance';
 import { fitIssue, validSelection } from '$lib/loft/concepts/selection';
@@ -155,31 +155,31 @@ describe('the furnished loft',()=>{
     expect(measureRoute(shell,places,guests).width).toBe(54);
   });
 
-  it('keeps the working area under the shelf clear and the oven feet on the chosen surface',()=>{
-    const layout=layouts[0];
+  it('sets each oven on the existing counter, clear of the basin, kettle and serving pieces',()=>{
+    const layout=layouts[0],counter=kitchenCounter;
+    const left=counter.y-counter.width/2, rim=counter.y+counter.bowlOffset-counter.bowlWidth/2-counter.rim;
     for(const id of ['tesler-2035','microwave-white','microwave-green']){
-      const {places}=arrangement(layout,setup(layout,{changes:{'kitchen-microwave':id}}));
-      const shelf=places.find(p=>p.key==='kitchen-stand')!,oven=places.find(p=>p.key==='kitchen-microwave')!;
-      const surface=footprint(shelf),body=footprint(oven);
-      expect(shelf.piece.id).toBe('mw-wall-shelf');
-      expect(shelf.elevation).toBeGreaterThan(86);
-      expect(surface.x+surface.w/2-(body.x+body.w/2)).toBeCloseTo(11);
-      expect(body.y-body.h/2-225).toBeCloseTo(6);
-      expect(body.y+body.h/2).toBeLessThan(surface.y+surface.h/2);
-      expect(oven.elevation).toBeCloseTo(123.1);
+      const {places}=arrangement(layout,setup(layout,{changes:{'kitchen-microwave':id,'kitchen-jug':'jug-archimed','kitchen-board':'board-vetta'}}));
+      const oven=places.find(p=>p.key==='kitchen-microwave')!,body=footprint(oven);
+      expect(places.some(p=>p.key==='kitchen-stand')).toBe(false);
+      expect(oven.elevation).toBe(counter.top);
+      expect(body.y-body.h/2).toBeCloseTo(left+2);
+      expect(body.y+body.h/2).toBeLessThan(rim);
+      expect(body.x-body.w/2).toBeGreaterThan(counter.x-counter.depth/2);
+      expect(body.x+body.w/2).toBeLessThan(counter.x+counter.depth/2);
+      const equipment=places.filter(p=>['kitchen-microwave','kitchen-board','kitchen-jug','kitchen-kettle'].includes(p.key)).map(footprint);
+      equipment.forEach((a,i)=>equipment.slice(0,i).forEach(b=>expect(Math.abs(a.x-b.x)*2>=a.w+b.w||Math.abs(a.y-b.y)*2>=a.h+b.h).toBe(true)));
     }
   });
 
-  it('can remove both the appliance and its support while inspecting the kitchen plinth',()=>{
-    const {places}=arrangement(layouts[0],setup(layouts[0],{changes:{'kitchen-microwave':'none','kitchen-plinth':'none'}}));
-    for(const key of ['kitchen-stand','kitchen-microwave','kitchen-plinth'])expect(places.find(p=>p.key===key)?.hidden).toBe(true);
+  it('ignores a retired shelf link and can hide the appliance independently',()=>{
+    const layout=layouts[0],choice=setup(layout,{changes:{'kitchen-stand':'mw-stand','kitchen-microwave':'none','kitchen-plinth':'none'}});
+    const corrected=validSelection(layout,choice,shell);
+    expect(corrected.choice.changes).toEqual({'kitchen-microwave':'none','kitchen-plinth':'none'});
+    const {places}=arrangement(layout,choice);
+    expect(places.some(p=>p.key==='kitchen-stand')).toBe(false);
+    expect(places.find(p=>p.key==='kitchen-microwave')?.hidden).toBe(true);
     expect(places.find(p=>p.key==='kitchen-kettle')?.hidden).toBe(false);
-  });
-
-  it('keeps the freestanding microwave at the buffet and rejects that spot in the photo niche',()=>{
-    const layout=layouts[0],choice=setup(layout,{niche:'buffet',changes:{'kitchen-stand':'mw-stand'}});
-    expect(fitIssue(layout,choice,shell)).toBe('');
-    expect(fitIssue(layout,{...choice,niche:'portrait'},shell)).toMatch(/кофе и сервировк/i);
   });
 
   it('removes unknown share fields and preserves the other valid choices after a collision',()=>{

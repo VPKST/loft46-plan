@@ -1,0 +1,342 @@
+{
+  "products": {
+    "tesler-2035": {
+      "name": "Tesler Elizabeth ME-2035 Green",
+      "size": "45,1 × 35,6 × 25,8 см",
+      "url": "https://tesler-electronics.ru/productions/tesler-elizabeth-me-2035-green"
+    },
+    "qcooker": {
+      "name": "Qcooker CR-SH1501",
+      "size": "20 × 15,6 × 23,5 см с ручкой",
+      "url": "https://ximion.ru/bytovaya-tekhnika-xiaomi/tekhnika-dlya-kukhni-xiaomi/elektricheskiy-chaynik-xiaomi-qcooker-kettle-zelyenyy/"
+    },
+    "credo110": {
+      "name": "Стол «Моё Кредо», дуб Вотан",
+      "size": "110 × 60 × 75 см",
+      "url": "https://market.yandex.ru/card/stol-obedennyy-kukhonnyy-dub-votan-moye-credo-nerazdvizhnoy-neraskladnoy-1106075-sm/5211142033"
+    },
+    "vienna-used": {
+      "name": "Стул «Венский», б/у",
+      "size": "46 × 50 × 91 см, принято для примерки",
+      "url": "https://xn--80aaxldj.com/product/stul-venskij-1-kat/"
+    },
+    "ridberg-used": {
+      "name": "Стул Ridberg, б/у",
+      "size": "46 × 53 × 81 см, один стул в объявлении",
+      "url": "https://xn--80aaxldj.com/product/stul-plastik-5/"
+    },
+    "gg120": {
+      "name": "Стол на стальном каркасе",
+      "size": "120 × 70 × 75 см, образец отделки проверить",
+      "url": "https://ggstroy-market.ru/products/576037531-stol_na_metallokarkase_1200kh700kh750mm_dub_sonoma"
+    },
+    "nasteka-used": {
+      "name": "Диван «Настека», б/у",
+      "size": "120 × 70 × 100 см",
+      "url": "https://sklad140.ru/product/divan-120-70-100-belyj-kozhzam/"
+    },
+    "moroko-used": {
+      "name": "Кресло «Мороко», б/у",
+      "size": "58 × 46 × 76 см",
+      "url": "https://sklad140.ru/product/%D0%BA%D1%80%D0%B5%D1%81%D0%BB%D0%BE-%D0%BC%D0%BE%D1%80%D0%BE%D0%BA%D0%BE-%D1%84%D0%BE%D1%80%D0%B4-%D0%BF%D0%BB%D0%B0%D1%81%D1%82%D0%B8%D0%BA-%D0%B1%D0%B5%D0%BB%D1%8B%D0%B9/"
+    },
+    "chloe-used": {
+      "name": "Стул «Хлоя», б/у",
+      "size": "40 × 40 × 89 см, один стул в объявлении",
+      "url": "https://xn--80aaxldj.com/product/stul-obedennyj-ekonom/"
+    },
+    "shoe-iron-two": {
+      "name": "Обувница «Рыжий кот» 100511",
+      "size": "45,5 × 20,6 × 25,7 см",
+      "url": "https://www.vseinstrumenti.ru/product/polka-dlya-obuvi-ryzhij-kot-2-yarusa-100511-1827737/"
+    },
+    "mixline": {
+      "name": "Зеркало Mixline 525521",
+      "size": "Круглое полотно Ø40 см",
+      "url": "https://www.vseinstrumenti.ru/product/zerkalo-mixline-krugloe-400-mm-525521-1620334/"
+    },
+    "hooks5": {
+      "name": "Деревянная планка с пятью крючками",
+      "size": "Размер проверить перед сверлением",
+      "url": "https://lemanapro.ru/product/planka-derevyannaya-5-kryuchkov-14603304/"
+    },
+    "kick-pine": {
+      "name": "Съёмный цоколь под окраску",
+      "size": "Заготовка 145 × 10 × 1,2 см, длина по месту",
+      "url": "https://lemanapro.ru/product/panel-shlifovannaya-12x100x1450-mm-hvoya-sort-optima-pryamaya-85283251/"
+    },
+    "white4": {
+      "name": "Белые стулья на буковых ножках, комплект из четырёх",
+      "size": "40 × 45 × 78 см",
+      "url": "https://www.wildberries.ru/catalog/863396783/detail.aspx"
+    }
+  },
+  "photos": [
+    {
+      "id": "kitchen",
+      "zone": "Кухня",
+      "name": "Кухня целиком",
+      "angle": "kitchen",
+      "program": "kitchen",
+      "description": "СВЧ стоит на деревянной столешнице слева от мойки. Справа остаётся место для чайника. Под нижними фасадами показана съёмная планка в цвет кухни.",
+      "products": [
+        "tesler-2035",
+        "qcooker",
+        "kick-pine"
+      ],
+      "note": "Натурного обмера пока нет. В модели сухой участок слева около 49 см, до навесного шкафа от верха печи около 13 см, слева около 2 см. Для Tesler нужны 20 см сверху, 5 см по бокам и 10 см сзади. Установку можно подтвердить после замера."
+    },
+    {
+      "id": "kitchen-oblique",
+      "zone": "Кухня",
+      "name": "Столешница со стороны чайника",
+      "angle": "kitchen",
+      "program": "kitchen",
+      "description": "Те же приборы под углом. Видны глубина корпуса Tesler, дверца и край мойки.",
+      "products": [
+        "tesler-2035",
+        "qcooker"
+      ],
+      "note": "Натурного обмера пока нет. В модели сухой участок слева около 49 см, до навесного шкафа от верха печи около 13 см, слева около 2 см. Для Tesler нужны 20 см сверху, 5 см по бокам и 10 см сзади. Установку можно подтвердить после замера."
+    },
+    {
+      "id": "kitchen-wide",
+      "zone": "Ниша",
+      "name": "Кухонный проём и стол для подачи",
+      "angle": "kitchen-wide",
+      "program": "buffet",
+      "description": "В бывшей игровой нише один стол для чашек и подачи. Проход в кухню свободен.",
+      "products": [
+        "credo110"
+      ],
+      "note": ""
+    },
+    {
+      "id": "bench-front-vienna",
+      "zone": "У лавки",
+      "name": "Два стола вдоль лавки",
+      "angle": "bench-front",
+      "program": "dinner",
+      "description": "Два модуля образуют стол 220 × 60 см. На схеме вдоль него сидят четверо на существующей лавке и четверо на венских стульях.",
+      "products": [
+        "credo110",
+        "vienna-used"
+      ],
+      "note": ""
+    },
+    {
+      "id": "tree-door",
+      "zone": "У лавки",
+      "name": "От лавки к кухонному проёму",
+      "angle": "tree-door",
+      "program": "dinner",
+      "description": "Та же расстановка со стороны двери. Столы идут вдоль деревьев, проход к кухне остаётся сбоку.",
+      "products": [
+        "credo110",
+        "vienna-used"
+      ],
+      "note": ""
+    },
+    {
+      "id": "bench-front-mixed",
+      "zone": "У лавки",
+      "name": "Один белый стул у края",
+      "angle": "bench-front",
+      "program": "mixed",
+      "description": "У крайнего места белый Ridberg, рядом три тёмных венских стула. В объявлении был один белый стул.",
+      "products": [
+        "credo110",
+        "vienna-used",
+        "ridberg-used"
+      ],
+      "note": ""
+    },
+    {
+      "id": "window-table-banquet",
+      "zone": "У окна",
+      "name": "Длинный стол у панорамного окна",
+      "angle": "window-table",
+      "program": "banquet",
+      "description": "Два модуля по 110 см соединены торцами. По плану за этим столом десять мест, ещё четыре у лавки.",
+      "products": [
+        "credo110",
+        "vienna-used"
+      ],
+      "note": ""
+    },
+    {
+      "id": "window-wide-banquet",
+      "zone": "У окна",
+      "name": "Банкет со стороны ниши",
+      "angle": "window-wide",
+      "program": "banquet",
+      "description": "Тот же банкетный стол в глубине зала. Входной тамбур задаёт границу прохода к окнам.",
+      "products": [
+        "credo110",
+        "vienna-used"
+      ],
+      "note": ""
+    },
+    {
+      "id": "niche-lounge",
+      "zone": "Ниша",
+      "name": "Диван и кресло в нише",
+      "angle": "niche",
+      "program": "lounge",
+      "description": "На месте горки компактная мягкая группа. Передний край дивана и кресла остаётся в пределах ниши.",
+      "products": [
+        "nasteka-used",
+        "moroko-used"
+      ],
+      "note": ""
+    },
+    {
+      "id": "kitchen-wide-lounge",
+      "zone": "Ниша",
+      "name": "Мягкая ниша со стороны зала",
+      "angle": "kitchen-wide",
+      "program": "lounge",
+      "description": "Эта же пара со стороны зала. Видно расстояние от посадки до кухонного проёма.",
+      "products": [
+        "nasteka-used",
+        "moroko-used"
+      ],
+      "note": ""
+    },
+    {
+      "id": "bench-front-new",
+      "zone": "У лавки",
+      "name": "Четыре белых стула вдоль лавки",
+      "angle": "bench-front",
+      "program": "dinner-new",
+      "description": "Тот же стол длиной 220 см с четырьмя новыми стульями у внешнего края. В карточке они продаются комплектом.",
+      "products": [
+        "credo110",
+        "white4"
+      ],
+      "note": ""
+    },
+    {
+      "id": "bench-wide",
+      "zone": "У лавки",
+      "name": "Вся стена с деревьями",
+      "angle": "bench-wide",
+      "program": "dinner",
+      "description": "Два стола стоят вдоль лавки. С этого угла видна граница между деревьями и стеной с оранжевыми арками.",
+      "products": [
+        "credo110",
+        "vienna-used"
+      ],
+      "note": ""
+    },
+    {
+      "id": "arches-front",
+      "zone": "У лавки",
+      "name": "У стены с арками",
+      "angle": "arches-front",
+      "program": "dinner",
+      "description": "Перед рисунком сохранено свободное место. Обеденная группа располагается у соседней стены.",
+      "products": [
+        "credo110",
+        "vienna-used"
+      ],
+      "note": ""
+    },
+    {
+      "id": "window-close-banquet",
+      "zone": "У окна",
+      "name": "Банкет у окна, вид из зала",
+      "angle": "window-close",
+      "program": "banquet",
+      "description": "Прямоугольная столешница выступает от окна в зал. Снимок владельца задаёт высоту остекления и положение отопления.",
+      "products": [
+        "credo110",
+        "vienna-used"
+      ],
+      "note": ""
+    },
+    {
+      "id": "window-long-supper",
+      "zone": "У окна",
+      "name": "Три стола на двенадцать мест",
+      "angle": "window-wide",
+      "program": "long",
+      "description": "Три модуля составлены в стол 330 × 60 см. В модели с каждой стороны помещается шесть белых стульев.",
+      "products": [
+        "credo110",
+        "white4"
+      ],
+      "note": ""
+    },
+    {
+      "id": "from-entry-work",
+      "zone": "У лавки",
+      "name": "Мастерская от входной двери",
+      "angle": "from-entry",
+      "program": "work",
+      "description": "В зале общий ряд рабочих столов. Для ведущего в нише отдельный стол и один стул «Хлоя».",
+      "products": [
+        "credo110",
+        "vienna-used",
+        "chloe-used"
+      ],
+      "note": ""
+    },
+    {
+      "id": "entry",
+      "zone": "Тамбур",
+      "name": "Обувница под вешалкой",
+      "angle": "entry",
+      "program": "entry",
+      "description": "Неглубокая металлическая обувница стоит вдоль стены со стороны реек. Над ней крючки для верхней одежды.",
+      "products": [
+        "shoe-iron-two"
+      ],
+      "note": ""
+    },
+    {
+      "id": "foyer-side",
+      "zone": "Тамбур",
+      "name": "Тамбур со стороны зала",
+      "angle": "foyer-side",
+      "program": "entry",
+      "description": "Сохранены габариты тёмно-зелёного тамбура. Шкаф рядом с входом убран, обувь хранится внутри.",
+      "products": [
+        "shoe-iron-two"
+      ],
+      "note": ""
+    },
+    {
+      "id": "bath",
+      "zone": "Санузел",
+      "name": "Раковина с круглым зеркалом",
+      "angle": "bath",
+      "program": "wash",
+      "description": "Над существующей раковиной круглое зеркало со скрытым креплением. Временный стол справа и детская табуретка убраны.",
+      "products": [
+        "mixline"
+      ],
+      "note": "Ширина тумбы в модели 46 см. Съёмную панель под сифоном размечают по месту, оставляя доступ к соединениям."
+    },
+    {
+      "id": "bath-toilet",
+      "zone": "Санузел",
+      "name": "Короб у пола",
+      "angle": "bath-toilet",
+      "program": "wash",
+      "description": "Слева от унитаза показана съёмная крышка над низкой подводкой. Бойлер находится справа.",
+      "products": [],
+      "note": "Изделие под размер. На плане длина 55 см, глубина 15 см, высота 23 см. Способ снятия и фактический вылет проверить до изготовления."
+    },
+    {
+      "id": "bath-boiler",
+      "zone": "Санузел",
+      "name": "Экран перед бойлером",
+      "angle": "bath-boiler",
+      "program": "wash",
+      "description": "Съёмный экран в тон стен закрывает корпус справа от унитаза. Решётка вентиляции остаётся открытой.",
+      "products": [],
+      "note": "Эскиз столярного изделия. До раскроя сверить паспорт бойлера и убедиться, что клапан, фланец и подключение доступны."
+    }
+  ]
+}

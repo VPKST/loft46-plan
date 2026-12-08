@@ -1,4 +1,4 @@
-import { washbasin, sinkFeed } from './roomFixtures';
+import { kitchenCounter, washbasin, sinkFeed } from './roomFixtures';
 import { dining, footprint } from './placements';
 import { pieceById } from './pieces';
 import type { Config, Layout, Placement } from './types';
@@ -82,23 +82,13 @@ export function arrangement(layout:Layout,choice:Config) {
       }
     }
   }
-  const support=put('kitchen-stand','Место для СВЧ',['mw-wall-shelf','mw-stand'],'mw-wall-shelf',780,252,180,88,'kitchen');
-  const inNiche=support.piece.id==='mw-stand';
-  if(inNiche)Object.assign(support,{x:731,y:40,angle:180,elevation:2});
-  const microwave=put('kitchen-microwave','Микроволновая печь',['tesler-2035','microwave-green','microwave-white','none'],
-    'tesler-2035',support.x,support.y,inNiche?180:270,support.elevation+support.piece.height+.1,'finish');
-  support.hidden=microwave.hidden;
-  if(inNiche){
-    if(niche!=='buffet'&&!microwave.hidden)result.issues.push('Напольная консоль занимает место для гостей в нише. Выберите назначение «Кофе и сервировка».');
-    microwave.y=support.y-support.piece.depth/2+11+microwave.piece.depth/2;
-  }else{
-    // Face the open room. The rear remains short of the existing upper cabinet, and the feet stay on the shelf.
-    microwave.x=support.x+support.piece.width/2-11-microwave.piece.depth/2;
-    microwave.y=support.y-support.piece.depth/2+6+microwave.piece.width/2;
-  }
-  put('kitchen-board','Разделочная доска на кухне',['board-vetta','none'],'none',841,317,90,86.2,'finish');
-  put('kitchen-jug','Кувшин на кухне',['jug-archimed','none'],'none',840,246,0,86.2,'finish');
-  put('kitchen-kettle','Чайник у оливковых фасадов',['qcooker','matrena','kettle-sakura','kettle-olive'],'qcooker',811,324,180,86.2,'finish');
+  const leftEdge=kitchenCounter.y-kitchenCounter.width/2;
+  const microwave=put('kitchen-microwave','СВЧ слева от мойки',['tesler-2035','microwave-green','microwave-white','none'],
+    'tesler-2035',829,leftEdge,270,kitchenCounter.top,'finish');
+  microwave.y=leftEdge+2+microwave.piece.width/2;
+  put('kitchen-board','Разделочная доска на кухне',['board-vetta','none'],'none',846,328,90,kitchenCounter.top,'finish');
+  put('kitchen-jug','Кувшин на кухне',['jug-archimed','none'],'none',817,339,0,kitchenCounter.top,'finish');
+  put('kitchen-kettle','Чайник у оливковых фасадов',['qcooker','matrena','kettle-sakura','kettle-olive'],'qcooker',813,320,180,kitchenCounter.top,'finish');
   put('kitchen-plinth','Цоколь под кухонными фасадами',['kick-pine','kick-jade','kick-oak','none'],'kick-pine',803,283,90,0,'finish');
 
   const wallMirror=put('wc-mirror','Зеркало над умывальником',['mixline','argo'],'mixline',washbasin.x,560,0,127,'wall');

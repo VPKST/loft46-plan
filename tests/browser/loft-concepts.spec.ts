@@ -4,17 +4,13 @@ import { expect, test } from '@playwright/test';
 import type { Project } from '../../src/lib/models/types';
 
 test('a shared furnishing changes one seat and exports that exact room with its models',async({page})=>{
-  await page.goto('/concepts/?layout=long-supper&angle=tree-door&mode=photo');
+  await page.goto('/concepts/?layout=long-supper&angle=tree-door&mode=3d');
   const canvas=page.locator('canvas[data-plan3d-canvas]');
   await expect(canvas).toHaveAttribute('data-studio-ready','true',{timeout:45_000});
   await page.selectOption('#item','chair-1-1');
-  await page.getByRole('button',{name:'Сравнить замену',exact:true}).click();
   await page.getByRole('button',{name:/DiAlOff/}).click();
-  await expect(page.getByRole('img',{name:/Первый вид/})).toBeVisible();
   await expect(page).toHaveURL(/p.chair-1-1=dial2/);
-  await page.getByRole('button',{name:'3D',exact:true}).click();
   await expect(canvas).toHaveAttribute('data-studio-ready','true');
-  await expect(page).toHaveURL(/angle=tree-door/);
   const event=page.waitForEvent('download');
   await page.getByRole('button',{name:'Скачать проект',exact:true}).click();
   const file=await event;
@@ -32,19 +28,37 @@ test('a shared furnishing changes one seat and exports that exact room with its 
   await expect(page).toHaveURL(new RegExp('id='+project.id));
 });
 
-test('photo, model and plinth choices reopen without a local import',async({page})=>{
-  await page.goto('/concepts/?layout=long-supper&angle=kitchen&mode=photo&p.kitchen-plinth=kick-oak&p.kitchen-microwave=none');
-  await expect(page.getByRole('button',{name:'Снять PNG',exact:true})).toBeEnabled({timeout:45_000});
-  await page.selectOption('#item','kitchen-plinth');
-  await expect(page.getByRole('button',{name:/Дуб Вотан/})).toHaveAttribute('aria-pressed','true');
+test('photo links use real images without starting the 3D engine and export their full resolution',async({page})=>{
+  const models:string[]=[];
+  page.on('request',req=>{if(/loft46\.openplan\.json|\.glb|concepts\/models\//.test(req.url()))models.push(req.url());});
+  await page.goto('/concepts/?layout=extend-bench&angle=kitchen-wide&mode=photo&shade=1');
+  const photo=page.locator('img[data-photo-fit]');
+  await expect(photo).toHaveAttribute('data-photo-fit','kitchen-wide');
+  await page.getByRole('button',{name:'Кухня',exact:true}).click();
+  await expect(photo).toHaveAttribute('data-photo-fit','kitchen');
+  await page.getByRole('button',{name:'Сравнить кадры'}).click();
+  await page.getByRole('button',{name:'Столешница со стороны чайника'}).click();
+  await expect(page.locator('.stage figure')).toHaveCount(2);
+  await page.reload();
+  await expect(photo).toHaveAttribute('data-photo-fit','kitchen-oblique');
   const download=page.waitForEvent('download');
-  await page.getByRole('button',{name:'Снять PNG',exact:true}).click();
+  await page.getByRole('button',{name:'Скачать PNG',exact:true}).click();
   const png=await readFile((await (await download).path())!);
   expect(png.toString('hex',0,8)).toBe('89504e470d0a1a0a');
   expect(png.readUInt32BE(16)).toBeGreaterThan(900);
-  expect(png.readUInt32BE(20)).toBe(1600);
+  await expect(page.locator('canvas')).toHaveCount(0);expect(models).toEqual([]);
   await page.getByRole('button',{name:'План',exact:true}).click();
   await expect(page.getByRole('img',{name:/отодвинутые стулья/})).toBeVisible();
+  expect(models.some(u=>u.includes('/models/'))).toBe(false);
+});
+
+test('unsupported photo combinations stay editable without displaying an unrelated photo',async({page})=>{
+  await page.goto('/concepts/?layout=long-supper&angle=kitchen&mode=photo&p.kitchen-microwave=none');
+  await expect(page.getByRole('heading',{name:/Для этой комбинации/})).toBeVisible();
+  await expect(page.locator('img[data-photo-fit]')).toHaveCount(0);
+  await page.getByRole('button',{name:'Посмотреть выбранное в 3D'}).click();
+  await expect(page).toHaveURL(/p.kitchen-microwave=none/);
+  await expect(page.locator('canvas[data-plan3d-canvas]')).toHaveAttribute('data-studio-ready','true',{timeout:45_000});
 });
 
 test('a rotated view stays with a chair replacement and reopens from its shared URL',async({page})=>{

@@ -6,7 +6,6 @@
   const cushion=$derived(places.find(p=>p.key==='cushion')?.piece);
   const benchTable=$derived(places.find(p=>p.role==='table'&&p.x>530&&p.angle===90)?.piece);
   const microwave=$derived(places.find(p=>p.key==='kitchen-microwave'&&!p.hidden)?.piece);
-  const support=$derived(places.find(p=>p.key==='kitchen-stand'&&!p.hidden));
   const plinth=$derived(places.find(p=>p.key==='kitchen-plinth'));
   const curtain=$derived(places.find(p=>p.key==='window-0'&&!p.hidden)?.piece);
   const fmt=(n:number)=>n.toLocaleString('ru-RU',{maximumFractionDigits:1});
@@ -30,8 +29,8 @@
   <section>
     <h3>Кухня и санузел</h3>
     <p>{plinth?.hidden?'Под фасадами видны существующие опоры.':plinth?.piece.note} До распила измерьте длину между стеной и боковиной высокого шкафа, высоту в трёх точках, отступ и диаметр ножек. Планка снимается вперёд для уборки и доступа к мойке. Вентиляция холодильника остаётся свободной.</p>
-    {#if microwave&&support}
-      <p>{microwave.name}. {support.piece.note} {support.piece.id==='mw-wall-shelf'?'В модели под печью открываются нижние фасады. Оставлены 6 см до боковой стены, 11 см от задней стенки печи до края полки и открытое пространство над печью.':''} Перед монтажом проверьте паспорт выбранной модели, розетку, открывание верхних шкафов и место для открытой дверцы.</p>
+    {#if microwave}
+      <p>{microwave.name} стоит на столешнице слева от мойки. {microwave.note}</p>
     {/if}
     <p>Съёмные панели санузла нужны для доступа к клапану бойлера, трубам и сифону. До раскроя снять размеры прибора, сверить паспорт, снять пробную картонную панель и проверить полный ход обслуживания. Зеркальный шкафчик оценивают с открытой дверцей над смесителем.</p>
   </section>

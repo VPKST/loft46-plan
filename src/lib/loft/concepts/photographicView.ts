@@ -57,7 +57,6 @@ export class PhotographicView {
   private recent:string[]=[];
   private activePlate='';
   private plinth='';
-  private microwaveInNiche=false;
   private mask=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:true,side:THREE.DoubleSide});
   private overlays=new Map<string,THREE.Group>();
   private edgeMaterial=new THREE.ShaderMaterial({
@@ -190,7 +189,6 @@ export class PhotographicView {
 
   contacts(scene:THREE.Object3D,items:FurnitureItem[]) {
     this.plinth=items.find(i=>i.id==='option-kitchen-plinth')?.customModelId?.replace(/^lc-/,'')??'';
-    this.microwaveInNiche=items.find(i=>i.id==='option-kitchen-stand')?.customModelId==='lc-mw-stand';
     this.mirrors.rebuild(items);
     this.feet.clear();
     for(const o of items){
@@ -291,7 +289,7 @@ export class PhotographicView {
         const id:string|undefined=obj.userData.pick?.id;
         if(id?.startsWith('option-')){
           if(id==='option-kitchen-plinth'){hide(obj);continue;}
-          const zone=this.microwaveInNiche&&(id==='option-kitchen-stand'||id==='option-kitchen-microwave')?'':enclosed(id);
+          const zone=enclosed(id);
           if(service&&zone!==service || !service&&(zone==='bath'||zone==='kitchen'&&!opening))hide(obj);
           else if(!service&&zone==='kitchen')behindJamb(obj);
           continue;

@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { kitchenCounter } from '../src/lib/loft/concepts/roomFixtures.ts';
 import { pieces } from '../src/lib/loft/concepts/pieces.ts';
 import { embedFinishes, finishFor } from './loft-materials.mjs';
 import { servingBoard, waterJug, napkinHolder } from './loft-serving-models.mjs';
@@ -75,11 +76,15 @@ for(const p of pieces) {
   function disc(col,x,y,z,r,thick,metal=false){add(new THREE.CylinderGeometry(r,r,thick,32),col,x,y,z,[0,0,0],metal);}
   function shade(x,y,z,top,bottom,H,col){const g=new THREE.CylinderGeometry(top,bottom,H,32,1,true);add(g,col,x,y,z);disc('#fff1cf',x,y-H/2+.24,z,bottom*.88,.45);}
   function boards(){
-    const t=form==='trestle'?2.5:2, split=form==='extend'||p.lengthOpen;
+    const t=form==='trestle'?2.5:form==='oak-apron'?1.6:2, split=form==='extend'||p.lengthOpen;
     if(split){for(const sign of [-1,1])box(c,sign*w/4,h-t/2,0,w/2-.15,t,d,.65);}
     else box(c,0,h-t/2,0,w,t,d,.65);
     const rail='#524a3e';
-    if(form==='square-steel'){
+    if(form==='oak-apron'){
+      for(const x of [-1,1])for(const z of [-1,1])box(f,x*(w/2-4),(h-t)/2,z*(d/2-4),6,h-t,6,.16);
+      for(const z of [-1,1])box(f,0,h-t-4,z*(d/2-4),w-10,8,1.6,.15);
+      for(const x of [-1,1])box(f,x*(w/2-4),h-t-4,0,1.6,8,d-10,.15);
+    }else if(form==='square-steel'){
       for(const x of [-1,1])for(const z of [-1,1])box(f,x*(w/2-3),h/2-1,z*(d/2-3),2.5,h-2,2.5,.18);
       for(const z of [-1,1])box(f,0,h-4,z*(d/2-3),w-6,3,2.5,.18);
       for(const x of [-1,1])box(f,x*(w/2-3),h-4,0,2.5,3,d-6,.18);
@@ -150,7 +155,7 @@ for(const p of pieces) {
     const digital = form === 'digital-retro';
     if (digital) {
       box('#333c32',w*.394,h*.78,front-1.08,w*.13,h*.11,.45,.6);
-      for(let j=0;j<3;j++)box('#bfbfaf',w*.394,h*(.45+j*.084),front-1.12,w*.11,1.3,.57,.45);
+      for(let j=0;j<3;j++)for(const side of [-1,1])box('#bfbfaf',w*(.394+side*.033),h*(.43+j*.084),front-1.12,w*.054,1.1,.57,.40);
     }
     for(const sy of digital ? [.25] : [.38,.67]){
       const x=w*.394;post('#666b5c',x,h*sy,front,x,h*sy,front-1.25,2.35,2.25,true);
@@ -161,6 +166,20 @@ for(const p of pieces) {
   }
   function kettle(){
     const r=Math.min(w*.32,d*.485), bh=h*.86;
+    if(form==='qcooker'){
+      const steel='#b9b9a7';
+      lathe(c,[[0,0],[r*.83,0],[r*.99,1.3],[r,h*.28],[r*.98,h*.55],[r*.84,h*.69],[r*.78,h*.74],[0,h*.74]]);
+      lathe(steel,[[0,h*.71],[r*.80,h*.71],[r*.80,h*.91],[0,h*.91]]);
+      lathe(c,[[0,h*.90],[r*.72,h*.90],[r*.70,h*.95],[0,h*.96]]);
+      ellipsoid(steel,0,h*.98,0,r*.17,h*.025,r*.17);
+      const spout=new THREE.CylinderGeometry(r*.30,r*.20,h*.20,20);
+      spout.scale(1,1,.7);add(spout,steel,-r*.80,h*.80,0,[0,0,.62],true);
+      bentTube(c,[[r*.70,h*.86,0],[r*1.35,h*.82,0],[r*1.60,h*.57,0],[r*1.52,h*.34,0],[r*.95,h*.30,0]],1.15);
+      const display=new THREE.CylinderGeometry(1.7,1.7,.3,32);display.rotateX(Math.PI/2);
+      add(display,'#363e34',0,h*.24,r+.02);
+      for(const side of [-1,1])box(steel,side*3,h*.24,r*.92,.8,.9,.18,.22);
+      return;
+    }
     lathe(f,[[0,0],[r*.89,0],[r,.8],[r,2.15],[r*.86,2.45],[0,2.45]]);
     const body=form==='glass'?'#aec4b1':c;
     lathe(body,[[0,2.05],[r*.84,2.1],[r*.98,3.8],[r,bh*.45],[r*.86,bh*.75],[r*.68,bh],[0,bh]]);
@@ -250,12 +269,12 @@ for(const p of pieces) {
     post('#aaab9e',-w*.51,h,0,w*.51,h,0,.69);
   }
   function mirror(){
-    if(form==='round-hung'){
+    if(form==='round-hung'||form==='frameless-round'){
       const rad=w/2;
       for(const [color,r,z,gauge] of [[f,rad,0,1.6],['#a8b8b2',rad-.55,-.84,.22]]){
         const face=new THREE.CylinderGeometry(r,r,gauge,64);face.rotateX(Math.PI/2);add(face,color,0,rad,z);
       }
-      post(f,-w*.43,rad*1.50,0,0,h,0,.27);post(f,0,h,0,w*.43,rad*1.50,0,.27);
+      if(form==='round-hung'){post(f,-w*.43,rad*1.50,0,0,h,0,.27);post(f,0,h,0,w*.43,rad*1.50,0,.27);}
     }else{box(f,0,h/2,0,w,h,d,1.0);box('#b0bdb4',0,h/2,-d*.495,w-2.3,h-2.3,.22,.11);}
   }
   function shellChair(){
@@ -350,7 +369,7 @@ for(const p of pieces) {
   }
 
   function existingSink(){
-    const counter=86,front=d/2-2,thickness=3.8, cabinetTop=counter-thickness;
+    const counter=kitchenCounter.top,front=d/2-2,thickness=3.8, cabinetTop=counter-thickness;
     for(const x of [-47,-1,45])for(const z of [-20,22]){
       post('#38392f',x,1.3,z,x,10.3,z,1.6);
       disc('#424238',x,.7,z,2.1,1.4);
@@ -383,7 +402,7 @@ for(const p of pieces) {
       }else door(col,above+dh/2,col-gap,dh-.55,true);
       above+=dh;
     }
-    const bowlW=31,bowlD=28,bc=-3,bz=-3.3,ly=counter-thickness/2;
+    const bowlW=kitchenCounter.bowlWidth,bowlD=28,bc=kitchenCounter.bowlOffset,bz=-3.3,ly=counter-thickness/2;
     const left=bc-bowlW/2,right=bc+bowlW/2,back=bz-bowlD/2,lip=bz+bowlD/2;
     box(f,(-w/2+left)/2,ly,0,left+w/2,thickness,d,.30);
     box(f,(w/2+right)/2,ly,0,w/2-right,thickness,d,.30);

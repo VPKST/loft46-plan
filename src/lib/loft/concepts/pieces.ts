@@ -4,7 +4,7 @@ import type { Piece } from './types';
 /** Public dimensions are centimetres. Retail prices and seller URLs stay in the owner's workbook. */
 export const pieces: Piece[] = [
   ...zonePieces, ...finishes,
-  {id:'credo110',name:'Моё Кредо · дуб Вотан',kind:'table',width:110,depth:60,height:75,tone:'#b28c65',frame:'#45433a',form:'fixed',note:'Прямоугольный модуль. Два взрослых на длинной стороне получают по 55 см.'},
+  {id:'credo110',name:'Моё Кредо · дуб Вотан',kind:'table',width:110,depth:60,height:75,tone:'#aa805a',frame:'#a7805b',form:'oak-apron',note:'Прямоугольный модуль. Два взрослых на длинной стороне получают по 55 см.'},
   {id:'white4',name:'Белый стул · комплект 4',kind:'chair',width:40,depth:45,height:78,seatHeight:45,tone:'#e7e5dc',frame:'#b39874',form:'shell',note:'Без обивки. Полный габарит продавца 40 × 45 × 78 см. Высота сиденья принята 45 см до обмера.'},
   {id:'vienna-used',name:'Венский · б/у, коричневая обивка',kind:'chair',width:46,depth:50,height:91,seatHeight:45,tone:'#664b3b',frame:'#443b33',form:'vienna-loop',note:'На момент проверки продавец указал 45 стульев. Габариты 46 × 50 × 91 см и сиденье на высоте 45 см приняты для примерки. Сверить образец и состояние выбранной партии.'},
   {id:'monti-used',name:'Монти · б/у, шампань',kind:'chair',width:45,depth:50,height:83,seatHeight:45,tone:'#d2bea3',frame:'#999990',form:'pinched-shell',note:'Продавец указывает диаметр 45 см, длину до 50 см и высоту 83 см. Посадка на 45 см предварительная. На кромке видна потёртость. Количество одинаковых стульев уточняется.'},
