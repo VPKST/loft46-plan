@@ -13,6 +13,7 @@
 	"main": "build/index.js",
 	"scripts": {
 		"dev": "vite dev",
+		"dev:loft": "node tooling/loft-product-photos.mjs --dev && vite dev --mode loft",
 		"build": "vite build",
 		"build:loft": "LOFT_STATIC=1 PUBLIC_ENABLE_ANALYTICS=false NODE_ENV=production vite build --mode loft",
 		"postbuild:loft": "node tooling/loft-product-photos.mjs",

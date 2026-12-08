@@ -21,6 +21,20 @@ const setup=(layout:Layout,changes:Partial<Config>={}):Config=>({
 });
 
 describe('the furnished loft',()=>{
+  it('uses the owner’s painted wall and ceiling-length curtains for new arrangements',()=>{
+    const mural=room.floors[0].furniture.find(item=>item.id==='tree-mural')!;
+    const mesh=room.customModels!.find(model=>model.id===mural.customModelId)!;
+    expect(mesh.name).toBe('Три цветных пятна над лавкой');
+    const config=setup(layouts[0]);
+    const open=arrangement(layouts[0],config).places;
+    const closed=arrangement(layouts[0],{...config,shaded:true}).places;
+    const panels=open.filter(item=>item.choiceKey==='window-treatment');
+    expect(panels).toHaveLength(2);
+    expect(panels.every(p=>p.piece.form==='fabric'&&p.elevation===2&&p.piece.height>390)).toBe(true);
+    expect(closed.find(item=>item.choiceKey==='window-treatment')!.piece.width).toBeGreaterThan(panels[0].piece.width);
+    expect(open.some(item=>!item.hidden&&item.key==='wc-mirror')).toBe(false);
+  });
+
   it('keeps the stepped chair cupboard, both pine racks and stored chairs individually editable',()=>{
     const layout=layouts.find(l=>l.id==='extend-bench')!,original=setup(layout);
     for(const [suffix,ids] of [['step',['ash198','albert159','albert115']],['inside',['ash198-inside','albert159','albert115']],['maple',['maple185','maple185']]] as const){

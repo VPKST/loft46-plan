@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f1">
+  <title>Варианты в помещении · Лофт 46</title>
+  <style>
+    :root{color-scheme:light;--ink:#24382e;--muted:#52645a;--line:#cbd2c7;--paper:#f8f7f1;--dark:#2c4735}
+    *{box-sizing:border-box}[hidden]{display:none!important}
+    body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.45 system-ui,-apple-system,Arial,sans-serif}
+    select,input,button{font:inherit;color:inherit}button,select{cursor:pointer}a{color:inherit;text-underline-offset:.2em}
+    :focus-visible{outline:3px solid #aa593b;outline-offset:3px}
+    .wrap{width:min(1500px,100%);margin:auto;padding-inline:clamp(16px,4vw,48px)}
+    header{background:#fffef9;border-bottom:1px solid var(--line)}.bar{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{font:600 24px/1 Georgia,serif}.bar a{font-size:14px}
+    main{padding-block:26px 52px}h1{font:normal clamp(34px,5vw,63px)/1.05 Georgia,serif;letter-spacing:-.045em;margin:0 0 7px}
+    .intro,.count{color:var(--muted);max-width:84ch;margin:0 0 16px}.count{font-size:13px;margin:12px 0}
+    .tools{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.65fr) minmax(0,1fr);gap:10px;padding-block:12px;border-block:1px solid var(--line)}
+    .field{min-width:0;max-width:100%;display:grid;grid-template-columns:minmax(0,1fr);font-size:12px;color:var(--muted);gap:3px}
+    select,input,.action{border:1px solid #adb9ae;border-radius:6px;min-height:40px;padding:7px 10px;background:#fffefa}
+    select,input{width:100%;min-width:0;font-size:15px}.action{color:var(--ink);text-decoration:none;font-size:14px}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 14px}
+    .tile{display:block;width:100%;padding:0;text-align:left;background:#fffefa;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+    .tile img{display:block;width:100%;aspect-ratio:4/4.2;object-fit:cover;object-position:center;background:#edece2}
+    .tile .txt{display:grid;gap:4px;padding:11px 12px}.zone,.note,.meta{font-size:13px;color:var(--muted)}
+    .tile strong{font:600 16px/1.28 system-ui}.meta{color:#71533a}.empty{margin-block:22px}
+    dialog{border:1px solid var(--line);border-radius:10px;padding:0;width:min(1280px,96vw);max-height:95dvh;color:inherit;background:#fffefa;overflow-y:auto;overflow-x:hidden}
+    dialog::backdrop{background:#142c20d7}.dialogbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fffefa;border-bottom:1px solid var(--line);padding:8px 14px}
+    .dialogbar h2{margin:0;font:normal 23px/1.1 Georgia,serif}
+    .compare{padding:10px 14px 0;display:flex;align-items:end;gap:8px;flex-wrap:wrap}.compare label{flex:1 1 270px;overflow:hidden}.compare select{overflow:hidden;text-overflow:ellipsis}.compare select:focus-visible{outline-offset:-3px}.compare a{display:inline-flex;align-items:center}
+    .panels{padding:12px 14px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.panels.paired{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .panel{min-width:0}.panel h3{margin:0 0 6px;font-size:17px}.scene{display:block;width:100%;height:min(58dvh,670px);object-fit:contain;background:#edece4;border-radius:4px}
+    .panel p{margin:7px 0}.items{list-style:none;padding:0;margin:6px 0;display:flex;flex-wrap:wrap;gap:7px}
+    .items li{min-width:0;max-width:100%;background:#f3f5ed;border:1px solid #d5dacd;border-radius:5px}
+    .items a{min-height:51px;display:flex;align-items:center;gap:7px;text-decoration:none;padding:4px 8px;font-size:13px}.items img{width:40px;height:40px;object-fit:contain;background:white}
+    .items a:hover{text-decoration:underline}.items span{min-width:0;overflow-wrap:anywhere}.items small{display:block;font-size:11px;color:#794e32}
+    details{font-size:13px;margin:8px 0}details img{width:min(390px,100%);display:block;max-height:42dvh;object-fit:contain;margin:6px auto}
+    @media(max-width:1020px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:720px){main{padding-block:18px 35px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile .txt{padding:8px}.tile strong{font-size:14px}.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.tools .field:first-child{grid-column:1/-1}.brand{font-size:21px}.bar{min-height:49px}.dialogbar,.compare,.panels{padding-inline:9px}.panels.paired{grid-template-columns:1fr}.scene{height:auto;max-height:64dvh}.dialogbar h2{font-size:19px}}
+    @media(max-width:330px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header><div class="wrap bar"><span class="brand">Лофт 46</span><a id="cataloglink" href="index.html">Фото товаров и магазины ↗</a></div></header>
+<main class="wrap">
+  <h1>Варианты в помещении</h1>
+  <p class="intro">Примерки на фотографиях помещения. Выберите предмет или сравните два ракурса. Над лавкой сохранены три цветных пятна, у панорамного окна показаны портьеры до пола.</p>
+  <div class="tools" role="search">
+    <label class="field">Поиск<input id="search" type="search" placeholder="Например, стол, чайник или артикул"></label>
+    <label class="field"><span id="regionName">Зона</span><select id="region" aria-labelledby="regionName"><option value="">Все зоны</option></select></label>
+    <label class="field"><span id="productName">Предмет</span><select id="product" aria-labelledby="productName"><option value="">Все предметы</option></select></label>
+  </div>
+  <p class="count" id="status" role="status">Загружаем фотопримерки…</p>
+  <div class="grid" id="gallery"></div>
+  <p class="empty" id="empty" hidden>Подходящих кадров нет. <button class="action" id="reset">Сбросить фильтры</button></p>
+</main>
+<dialog id="viewer" aria-labelledby="vtitle">
+  <div class="dialogbar"><h2 id="vtitle">Фотопримерка</h2><button class="action" id="close" type="button">Закрыть</button></div>
+  <div class="compare">
+    <label class="field"><span id="comparisonName">Сравнить с другим кадром</span><select id="comparison" aria-labelledby="comparisonName"></select></label>
+    <a class="action" id="permalink">Ссылка на этот вид</a>
+  </div>
+  <div class="panels" id="panels"></div>
+</dialog>
+<script id="data" type="application/json"></script>
+<script>
+  'use strict';
+  const get = id => document.getElementById(id);
+  const viewer = get('viewer');
+  const fold = text => String(text || '').toLocaleLowerCase('ru').replace(/ё/g, 'е').trim();
+  let db, items, scenes, focused;
+  function element(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  }
+  function picture(src, alt, cls, lazy) {
+    const img = element('img', cls);
+    img.alt = alt;
+    if (lazy) img.loading = 'lazy';
+    img.decoding = 'async';
+    img.src = src;
+    return img;
+  }
+  function anchor(href, text) {
+    const link = element('a', '', text);
+    link.href = href;
+    return link;
+  }
+  function options(select, choices, first) {
+    select.replaceChildren(new Option(first, ''));
+    for (const [id,label] of choices) select.add(new Option(label,id));
+  }
+  function updateUrl() {
+    const url = new URL(location.href);
+    url.search = '';
+    for (const [key,value] of [
+      ['q',get('search').value], ['zone',get('region').value], ['product',get('product').value],
+      ['v',focused], ['compare',focused && get('comparison').value]
+    ]) if (value) url.searchParams.set(key,value);
+    if (location.protocol !== 'file:') history.replaceState(null,'',url);
+    get('permalink').href = url.href;
+  }
+  function panel(scene) {
+    const node = element('section','panel');
+    node.append(element('h3','',scene.title),picture(scene.image,scene.title,'scene'));
+    if (scene.note) node.append(element('p','note',scene.note));
+    if (scene.keys.length) {
+      const list = element('ul','items');
+      for (const id of scene.keys) {
+        const product = items.get(id);
+        if (!product) continue;
+        const li = element('li');
+        const a = anchor(product.url,'');
+        if (product.pics[0]) a.append(picture(product.pics[0].preview || product.pics[0].src,'','',true));
+        const label = element('span','',product.name + ' ↗');
+        if (scene.estimated.includes(id)) label.append(element('small','','Внешний вид по описанию'));
+        a.append(label);
+        li.append(a);
+        list.append(li);
+      }
+      node.append(list);
+    }
+    if (scene.owner) {
+      const original = element('details');
+      original.append(element('summary','','Исходная фотография владельца'),picture(scene.owner,'Помещение до примерки','',true));
+      node.append(original);
+    }
+    if (scene.studio) node.append(anchor(scene.studio,'Открыть этот кадр в студии ↗'));
+    return node;
+  }
+  function displayComparison() {
+    const other = scenes.get(get('comparison').value);
+    const panels = get('panels');
+    panels.replaceChildren(panel(scenes.get(focused)));
+    panels.classList.toggle('paired',Boolean(other));
+    if (other) panels.append(panel(other));
+    updateUrl();
+  }
+  function openScene(id, compare) {
+    const scene = scenes.get(id);
+    if (!scene) return;
+    focused = id;
+    const choices = db.frames.filter(row => row.id !== id).sort((a,b) => Number(b.zone===scene.zone)-Number(a.zone===scene.zone));
+    options(get('comparison'),choices.map(row=>[row.id,row.zone+' · '+row.title]),'Один кадр');
+    get('comparison').value = scenes.has(compare) && compare !== id ? compare : '';
+    displayComparison();
+    if (!viewer.open) viewer.showModal();
+    get('close').focus({preventScroll:true});
+    viewer.scrollTop = 0;
+  }
+  function filter(shouldUpdate = true) {
+    const query = fold(get('search').value).split(/\s+/).filter(Boolean);
+    const zone = get('region').value;
+    const product = get('product').value;
+    const rows = db.frames.filter(row=>(!zone || zone===row.zone) && (!product || row.keys.includes(product)) && query.every(word=>row.search.includes(word)));
+    const tiles = rows.map(row=>{
+      const tile = element('button','tile');
+      tile.type = 'button';
+      tile.dataset.scene = row.id;
+      const text = element('span','txt');
+      text.append(element('span','zone',row.zone),element('strong','',row.title));
+      if (row.estimated.length) text.append(element('span','meta','Есть предметы по описанию'));
+      tile.append(picture(row.thumb,'','',true),text);
+      tile.addEventListener('click',()=>openScene(row.id));
+      return tile;
+    });
+    get('gallery').replaceChildren(...tiles);
+    get('empty').hidden = rows.length > 0;
+    get('status').textContent = 'Кадров — '+rows.length+' из '+db.frames.length;
+    if (shouldUpdate) updateUrl();
+  }
+  function restore() {
+    const params = new URLSearchParams(location.search);
+    get('search').value = params.get('q') || '';
+    get('region').value = params.get('zone') || '';
+    get('product').value = params.get('product') || '';
+    filter(false);
+    if (scenes.has(params.get('v'))) openScene(params.get('v'),params.get('compare'));
+  }
+  async function fetchJson(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Could not load gallery');
+    return response.json();
+  }
+  async function init() {
+    const bundled = get('data').textContent.trim();
+    if (bundled) db = JSON.parse(bundled);
+    else {
+      const [gallery,catalog] = await Promise.all([fetchJson('./rooms.json'),fetchJson('./catalog.json')]);
+      db = {...gallery,products:catalog.products};
+    }
+    if (db.catalog) get('cataloglink').href = db.catalog;
+    items = new Map(db.products.map(p=>[p.id,p]));
+    scenes = new Map(db.frames.map(s=>[s.id,s]));
+    for (const s of db.frames) {
+      const terms = s.keys.map(id=>{const p=items.get(id);return p ? [p.name,p.sku,p.category,p.finish].join(' ') : '';});
+      s.search = fold([s.title,s.zone,...terms].join(' '));
+    }
+    const names = Array.from(new Set(db.frames.map(s=>s.zone))).sort((a,b)=>a.localeCompare(b,'ru'));
+    options(get('region'),names.map(n=>[n,n]),'Все зоны');
+    const used = new Set(db.frames.flatMap(s=>s.keys));
+    const products = db.products.filter(p=>used.has(p.id)).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+    options(get('product'),products.map(p=>[p.id,p.name]),'Все предметы');
+    get('search').addEventListener('input',()=>filter());
+    get('region').addEventListener('change',()=>filter());
+    get('product').addEventListener('change',()=>filter());
+    get('comparison').addEventListener('change',displayComparison);
+    get('close').addEventListener('click',()=>viewer.close());
+    viewer.addEventListener('close',()=>{
+      focused = null;
+      get('panels').replaceChildren();
+      updateUrl();
+    });
+    get('reset').addEventListener('click',()=>{
+      for(const id of ['search','region','product']) get(id).value = '';
+      filter();
+    });
+    window.addEventListener('popstate',restore);
+    restore();
+  }
+  init().catch(()=>{get('status').textContent='Не удалось открыть галерею. Обновите страницу.'});
+</script>
+</body></html>

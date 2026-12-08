@@ -15,7 +15,7 @@
     if(p.angle==='storage-wall')return storageChoices[p.storage as keyof typeof storageChoices];
     if(p.family==='heat-detail')return p.guards?'С экранами':'Открытые приборы';
     if(p.family==='niche-detail')return p.grille?'С решёткой':'Открытые узлы';
-    return p.trees==='plain'?'Белая стена':p.trees==='crowns'?'Только кроны':'Со стволами';
+    return p.name;
   }
   function step(n:number){select(photographs[(position+n+photographs.length)%photographs.length]);}
   async function share(){try{await navigator.clipboard.writeText(location.href);message='Ссылка на этот кадр скопирована.';}catch{message=location.href;}}
@@ -35,7 +35,7 @@
 </script>
 
 <main class="album" lang="ru">
-  <header><span class="brand">Лофт 46</span><span class="crumb">Студия расстановок</span><nav aria-label="Разделы лофта"><a href={asset('products/index.html')} data-sveltekit-reload>Фото товаров</a><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></nav></header>
+  <header><span class="brand">Лофт 46</span><span class="crumb">Студия расстановок</span><nav aria-label="Разделы лофта"><a href={asset('products/room.html')} data-sveltekit-reload>Варианты на фото</a><a href={asset('products/index.html')} data-sveltekit-reload>Фото товаров</a><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></nav></header>
   <div class="workspace">
     <section class="visual" aria-label="Фотопримерки">
       <div class="toolbar">
@@ -70,6 +70,7 @@
   </div>
 </main>
 <style>
+  @media(max-width:665px){.album header .crumb{display:none}}
   header nav{margin-left:auto;display:flex;align-items:center;gap:clamp(10px,2vw,24px)}
   .paired{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 17px}.paired button{font-size:13px}.paired button[aria-pressed=true]{background:#e2eadb;border-color:#637b65}.extra a{color:inherit;font-size:13px}
 

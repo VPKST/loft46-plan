@@ -13,7 +13,7 @@
     :focus-visible{outline:3px solid #a55135;outline-offset:3px}
     .wrap{width:min(1360px,100%);margin:auto;padding-inline:clamp(16px,4vw,48px)}
     header{border-bottom:1px solid var(--line);background:#fffef9}.top{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-    .brand{font:600 25px/1 Georgia,serif;letter-spacing:-.7px}.top a{font-size:14px}
+    .brand{font:600 25px/1 Georgia,serif;letter-spacing:-.7px}.top nav{display:flex;align-items:center;gap:clamp(10px,2.4vw,25px)}.top a{font-size:14px}
     main{padding-block:clamp(23px,3vw,44px) 48px}h1{font:normal clamp(35px,5vw,62px)/1.04 Georgia,serif;letter-spacing:-.045em;margin:0 0 10px}
     .intro{color:var(--muted);max-width:65ch;margin:0 0 23px}
     .filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;border-block:1px solid var(--line);padding-block:13px}
@@ -37,17 +37,17 @@
     .rooms{display:flex;flex-wrap:wrap;gap:8px}.rooms a{font-size:13px;background:#eef2e8;border:1px solid var(--line);padding:6px 9px;border-radius:5px}
     .room-ref{margin:8px 0 15px}.room-ref figcaption{font-size:13px;color:var(--muted);margin:7px 0}.room-ref img{width:100%;height:min(40dvh,350px);object-fit:contain;background:#f5f4ed;display:block}
     @media(max-width:1020px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px}.body{padding:9px}.brand{font-size:22px}.top{min-height:50px}
+    @media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px}.body{padding:9px}.brand{font-size:22px}.top{min-height:50px}.top nav{gap:9px}.top a{font-size:12px}
       h2{font-size:15px}.filters{display:grid;grid-template-columns:1fr 1fr;gap:7px}.search,.fit{grid-column:1/-1}.field input,.field select{width:100%;min-width:0}.fit{min-height:30px}.size,.vendor,.units{font-size:12px}.intro{margin-bottom:14px}.links{gap:7px}.links a{min-height:26px}}
     @media(max-width:335px){.grid{grid-template-columns:1fr}}
     [hidden]{display:none!important}
   </style>
 </head>
 <body>
-<header><div class="top wrap"><span class="brand">Лофт 46</span><a id="album" href="../concepts/">Примерки в лофте ↗</a></div></header>
+<header><div class="top wrap"><span class="brand">Лофт 46</span><nav aria-label="Разделы лофта"><a id="room-gallery" href="./room.html">Варианты в помещении</a><a id="album" href="../concepts/">Студия 3D ↗</a></nav></div></header>
 <main class="wrap">
   <h1 id="title">Товары для лофта</h1>
-  <p class="intro" id="intro">Фотографии продавцов, размеры и примерки на снимках помещения.</p>
+  <p class="intro" id="intro">Нажмите «На фото лофта» под товаром, чтобы увидеть его в помещении. Нажатие на снимок самого товара открывает фото продавца.</p>
   <form class="filters" role="search" onsubmit="return false">
     <label class="field search">Поиск<input id="search" type="search" placeholder="Например, пенал, чайник или артикул"></label>
     <label class="field region"><span id="zone-label">Зона</span><select id="zone" aria-labelledby="zone-label"><option value="">Все зоны</option></select></label>
@@ -103,6 +103,13 @@
 
   function roomFit(frame) {
     return catalog.studio + '?photo=' + encodeURIComponent(frame);
+  }
+
+  function galleryUrl(product, frame) {
+    const base = catalog.roomGallery || './room.html';
+    const params = new URLSearchParams({product: product.id});
+    if (frame) params.set('v', frame);
+    return base + '?' + params.toString();
   }
 
   function imageFor(picture, alt, className, unavailable, lazy = false) {
@@ -176,11 +183,14 @@
 
     if (product.finish) body.append(element('p', 'sample', product.finish));
     if (product.size) body.append(element('p', 'size', product.size));
+    if (product.application) body.append(element('p', 'sample', product.application));
+    if (product.archived) body.append(element('p', 'sample', 'Отложено по решению владельца'));
     if (product.qty) body.append(element('p', 'units', 'Было добавлено, шт. или упаковок — ' + product.qty));
     body.append(element('p', 'sample', product.shop + ' · ' + product.sku), seller(product));
     if (product.sourcePage && product.sourcePage !== product.url) {
       body.append(document.createTextNode(' · '), link(product.sourcePage, 'Источник снимка ↗'));
     }
+    if (product.renders?.length) body.append(element('p'), link(galleryUrl(product, product.renders[0]), 'Смотреть примерку в помещении ↗'));
     if (product.fits.length) {
       const links = element('div', 'rooms');
       for (const id of product.fits) links.append(link(roomFit(id), catalog.frames[id]));
@@ -212,10 +222,14 @@
     body.append(element('p', 'vendor', product.shop + ' · ' + product.category), element('h2', '', product.name));
     if (product.finish) body.append(element('p', 'sample', product.finish));
     if (product.size) body.append(element('p', 'size', product.size));
+    if (product.application) body.append(element('p', 'sample', product.application));
+    if (product.archived) body.append(element('p', 'sample', 'Отложено по решению владельца'));
+    if (product.renders?.length && !product.pics.length) body.append(element('p', 'sample', 'Внешний вид в примерке — по описанию'));
     if (product.qty) body.append(element('p', 'units', 'Добавлено — ' + product.qty + ' шт. / уп.'));
     const links = element('div', 'links');
     links.append(seller(product));
-    if (product.fits.length) links.append(link(roomFit(product.fits[0]), 'На фото лофта'));
+    const firstFit = product.renders?.length ? galleryUrl(product, product.renders[0]) : product.fits.length ? roomFit(product.fits[0]) : null;
+    if (firstFit) links.append(link(firstFit, 'На фото лофта'));
     if (catalog.rooms?.[product.room]) links.append(button('Ваше фото зоны', () => show(product, true)));
     if (product.pics.length > 1) links.append(button('Все фото товара', () => show(product)));
     body.append(links);
@@ -228,7 +242,7 @@
     const results = catalog.products.filter(product =>
       (!fields.zone.value || product.zone === fields.zone.value) &&
       (!fields.shop.value || product.shop === fields.shop.value) &&
-      (!fields.fitted.checked || product.fits.length) &&
+      (!fields.fitted.checked || product.fits.length || product.renders?.length) &&
       words.every(word => product.search.includes(word))
     );
     byId('grid').replaceChildren(...results.map(card));
@@ -279,6 +293,7 @@
     }
     if (catalog.intro) byId('intro').textContent = catalog.intro;
     byId('album').href = catalog.studio;
+    byId('room-gallery').href = catalog.roomGallery || './room.html';
 
     restore();
     for (const field of Object.values(fields)) {

@@ -3,7 +3,7 @@
   import { page } from '$app/state';
   import { replaceState } from '$app/navigation';
   import { initialConfig, readSelection, selectionParams } from '$lib/loft/concepts/configUrl';
-  import { photographs, matchingPhoto, photoConfig, type PhotoFit } from '$lib/loft/concepts/photoAlbum';
+  import { photographs, matchingPhoto, publishedPhotoId, photoConfig, type PhotoFit } from '$lib/loft/concepts/photoAlbum';
   import type { Config } from '$lib/loft/concepts/types';
   import PhotoGallery from '$lib/loft/concepts/PhotoGallery.svelte';
 
@@ -21,7 +21,7 @@
     const q=new URLSearchParams(location.search);
     config=readSelection(q);
     if(!['layout','preset','angle','photo'].some(k=>q.has(k))&&config.mode==='photo')config={...config,angle:'kitchen'};
-    const direct=photographs.find(p=>p.id===q.get('photo'));
+    const direct=photographs.find(p=>p.id===publishedPhotoId(q.get('photo')));
     if(direct&&config.mode==='photo'&&[...q.keys()].every(k=>k==='photo'||k==='mode')){
       config=photoConfig(direct,config);
     }

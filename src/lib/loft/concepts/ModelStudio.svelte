@@ -15,7 +15,7 @@
   import { itemOptions, fitIssue, validSelection } from '$lib/loft/concepts/selection';
   import { baseRoom, initialConfig, selectionParams, makeConcept, downloadProject } from '$lib/loft/concepts/project';
   import { previewForAngle,photoURL } from './photoAlbum';
-  import type { Config, Niche, TreePaint } from '$lib/loft/concepts/types';
+  import type { Config, Niche } from '$lib/loft/concepts/types';
   import type { StudioView } from '$lib/loft/concepts/photographicView';
   import type { StudioCamera } from '$lib/loft/concepts/cameraLink';
   import InstallationDetails from '$lib/loft/concepts/InstallationDetails.svelte';
@@ -27,7 +27,7 @@
   let liveViewer=$state<ViewerExports>();
   let mounted=$state(false),loading=$state(true),error=$state(''),status=$state(''),slot=$state('table-1'),overview=$state(false);
   const layout=$derived(layouts.find(l=>l.id===c.layout)??layouts[0]),shot=$derived(shots.find(s=>s.id===c.angle)??shots[0]);
-  const modelKey=$derived(JSON.stringify([c.layout,c.extended,Boolean(c.shaded),c.niche??null,c.trees??'full',Boolean(c.heatGuards),c.nicheGrille!==false,c.changes]));
+  const modelKey=$derived(JSON.stringify({layout:c.layout,extended:c.extended,shaded:Boolean(c.shaded),niche:c.niche,heatGuards:Boolean(c.heatGuards),nicheGrille:c.nicheGrille!==false,changes:c.changes}));
   const result=$derived(arrangement(layout,c)), shell=$derived(base?shellGeometry(base.floors[0]):null);
   const storageGap=$derived(shell?storageApproach(shell,result.places):null);
   const route=$derived(shell?measureRoute(shell,result.places):null);
@@ -166,8 +166,8 @@
   }
   $effect(()=>{
     const key=modelKey;if(!mounted||!base||c.mode!=='3d')return;
-    const [id,extended,shaded,niche,trees,heatGuards,nicheGrille,changes]=JSON.parse(key);const choice={...initialConfig(),layout:id,extended,shaded,niche:niche??undefined,trees,heatGuards,nicheGrille,changes};
-    const l=layouts.find(l=>l.id===id)!;const a=arrangement(l,choice);let current=true;
+    const choice:Config={...initialConfig(),...JSON.parse(key)};
+    const l=layouts.find(l=>l.id===choice.layout)!;const a=arrangement(l,choice);let current=true;
     loading=true;error='';
     void Promise.all([makeConcept(l,choice,a.places),import('$lib/components/viewer3d/ThreeViewer.svelte')]).then(([p,m])=>{if(!current)return;Viewer=m.default;loadProject(p);project=p;loading=false;}).catch(e=>{if(current){error=e.message;loading=false;}});
     return ()=>{current=false;};
@@ -175,7 +175,7 @@
 </script>
 <svelte:head><title>Студия расстановок — Лофт 46</title><meta name="description" content="Сравните расстановки лесного лофта, примерьте мебель на фотографии и в редактируемой трёхмерной модели."/></svelte:head>
 <main lang="ru" class="studio">
-<header><div class="wordmark"><span class="emblem" aria-hidden="true">⌂</span><strong>Лофт 46</strong><span> / </span>Студия расстановок</div><nav aria-label="Разделы лофта"><a href={asset('products/index.html')} data-sveltekit-reload>Фото товаров</a><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></nav></header>
+<header><div class="wordmark"><span class="emblem" aria-hidden="true">⌂</span><strong>Лофт 46</strong><span class="studio-name"> / Студия расстановок</span></div><nav aria-label="Разделы лофта"><a href={asset('products/room.html')} data-sveltekit-reload>Варианты на фото</a><a href={asset('products/index.html')} data-sveltekit-reload>Фото товаров</a><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></nav></header>
 <div class="body">
  <section class="visual" aria-label="Примерка мебели">
   <div class="viewbar"><div class="modes" aria-label="Вид"><button class:on={c.mode==='photo'} aria-pressed={c.mode==='photo'} onclick={()=>switchMode('photo')}>Фото</button><button class:on={c.mode==='3d'} aria-pressed={c.mode==='3d'} onclick={()=>switchMode('3d')}>3D</button><button class:on={c.mode==='plan'} aria-pressed={c.mode==='plan'} onclick={()=>switchMode('plan')}>План</button></div><div class="lighttools"><button class="shade-control" aria-pressed={Boolean(c.shaded)} onclick={()=>update({shaded:!c.shaded})}>{c.shaded?'Открыть шторы':'Закрыть шторы'}</button><div class="day"><button class:on={!c.evening} aria-pressed={!c.evening} onclick={()=>update({evening:false})}>День</button><button class:on={c.evening} aria-pressed={c.evening} onclick={()=>update({evening:true})}>Вечер</button></div></div></div>
@@ -228,10 +228,6 @@
     <p class="storage-gap">Два шкафа занимают 160 × 58 см. В одном помещаются по расчёту четыре сложенных стула «Ника 2», если проём от 43 × 108 см и глубина от 46 см.</p>
   {/if}
   {#if storageGap}<p class="storage-gap">По плану перед фасадами свободно {storageGap.closed} см. С открытыми створками — {storageGap.open} см. Замер до ближайшего препятствия напротив с учётом отодвинутых стульев.</p>{/if}
-  <label for="tree-paint">Стена над лавкой</label>
-  <select id="tree-paint" value={c.trees??'full'} onchange={e=>update({trees:e.currentTarget.value as TreePaint})}>
-    <option value="full">Деревья со стволами</option><option value="crowns">Только цветные кроны</option><option value="plain">Белая стена</option>
-  </select>
   <div class="finish-toggles">
     <label><input type="checkbox" checked={Boolean(c.heatGuards)} onchange={e=>update({heatGuards:e.currentTarget.checked})}/> Примерить экраны на оба прибора отопления</label>
     <label><input type="checkbox" checked={c.nicheGrille!==false} onchange={e=>update({nicheGrille:e.currentTarget.checked})}/> Примерить съёмную решётку вверху ниши</label>
@@ -248,6 +244,7 @@
  </aside>
 </div></main>
 <style>
+@media(max-width:665px){.studio header .studio-name{display:none}}
 header nav{display:flex;gap:clamp(10px,2vw,24px);align-items:center}
  .storage-gap{margin:4px 0 12px;color:#4f6053;font-size:13px;line-height:1.4}
 .finish-toggles{display:grid;gap:6px;margin:.6rem 0}.finish-toggles label{display:flex;align-items:center;gap:7px;line-height:1.35}.finish-toggles input{flex:none}

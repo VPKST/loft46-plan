@@ -111,22 +111,18 @@ export function arrangement(layout:Layout,choice:Config) {
   put('kitchen-kettle','Чайник у оливковых фасадов',['qcooker','matrena','kettle-sakura','kettle-olive'],'qcooker',813,320,180,kitchenCounter.top,'finish');
   put('kitchen-plinth','Цоколь под кухонными фасадами',['kick-pine','kick-jade','kick-oak','none'],'kick-pine',803,283,90,0,'finish');
 
-  const wallMirror=put('wc-mirror','Зеркало над умывальником',['mixline','argo'],'mixline',washbasin.x,560,0,127,'wall');
-  wallMirror.y=562-wallMirror.piece.depth/2;
   put('wc-boiler','Фасад перед бойлером',['screen-boiler','screen-boiler-slat','none'],'screen-boiler',834,541,270,65,'wall');
   put('wc-pipes','Панель труб слева от унитаза',['screen-pipes','none'],'screen-pipes',851,455.5,270,1.5,'wall');
   put('wc-drain','Панель под раковиной',['screen-drain','none'],'screen-drain',washbasin.x,535,0,4,'wall');
   put('wc-supply','Подводки сбоку от умывальника',['screen-supply','none'],'screen-supply',sinkFeed.x,559.8,0,sinkFeed.elevation-1,'wall');
 
+  // The approximate ceiling slopes from 400 cm by the glass to 320 cm toward the kitchen.
+  const trackX=20;
+  const trackHeight=400-80*trackX/659-2;
   for(let i=0;i<2;i++){
-    const blind=put('window-'+i,'Шторы у панорамного окна',['palermo','lm-blackout','deco110','iris','none'],
-      'lm-blackout',14,0,90,0,'wall','window-treatment');
-    const cloth=blind.piece.form==='fabric';
-    const width=cloth?(choice.shaded?118.6:28):Math.min(118.6,blind.piece.width);
-    const height=cloth?260:choice.shaded?blind.piece.height:10;
-    blind.y=cloth&&!choice.shaded?(i?541:309):(i?484.6:365.4);
-    blind.elevation=(cloth?345:251)-height;
-    blind.piece={...blind.piece,width,height};
+    const panel=put('window-'+i,'Полноразмерные шторы',['drape-tailored','none'],
+      'drape-tailored',trackX,choice.shaded?(i?484.6:365.4):(i?530:320),90,2,'wall','window-treatment');
+    panel.piece={...panel.piece,width:choice.shaded?119.2:28,height:trackHeight-panel.elevation};
   }
   const lights = [[243,352],[435,344],[340,487],[551,475]];
   for(const [i,[x,y]] of lights.entries()){

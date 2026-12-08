@@ -3,6 +3,7 @@ import type { Piece } from './types';
 import { washbasin, sinkFeed, kitchenCounter } from './roomFixtures.ts';
 
 export const finishes: Piece[] = [
+  {id:'drape-tailored',name:'Бежевые портьеры · пошив по высоте',kind:'blind',width:145,depth:7,height:394,tone:'#bfae92',frame:'#dfd9c7',form:'fabric',note:'В модели шина у потолка, нижний край в 2 см от пола. Готовую длину определяет замер от крючка до пола.'},
   {id:'dulevo20',name:'Дулёвский фарфор · Ø20 см',kind:'setting',width:32,depth:20,height:1.9,tone:'#eceadd',frame:'#a1a198',form:'porcelain',note:'Гладкая белая тарелка Ø20 см, три прибора DOMKOFF. Тарелка подходит для СВЧ и посудомоечной машины.'},
   {id:'glass-allegra',name:'Pasabahce Allegra · 470 мл',kind:'glass',width:7.8,depth:7.8,height:14.8,tone:'#dce4df',form:'highball',note:'Высота 14,8 см, диаметр у кромки 6,3 см. Максимальный вылет стенки 7,8 см предварительный. Прозрачное стекло.'},
   {id:'glass-acrylic',name:'Прозрачный акрил · 210 мл',kind:'glass',width:7,depth:7,height:8.4,tone:'#dce7df',form:'faceted',note:'Продавец указывает акрил, объём 210 мл и 60 г. Для примерки приняты Ø7 × 8,4 см, сверить по образцу.'},

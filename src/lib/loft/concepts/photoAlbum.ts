@@ -4,14 +4,19 @@ import { economicalBanquet, economicalLounge, economicalSupper, economicalWorksh
 import { layouts } from './layouts';
 import { arrangement } from './zones';
 import { selectedStorage, storagePhotoForeground } from './wallStorage';
-import type { Config, TreePaint } from './types';
+import type { Config } from './types';
 
 export type PhotoFit = (typeof data.photos)[number];
 export const photographs = data.photos;
+export function publishedPhotoId(id:string|null) {
+  return id && Object.hasOwn(data.aliases,id) ? data.aliases[id as keyof typeof data.aliases] : id;
+}
 export const products: Record<string,{name:string;size:string;url:string}> = data.products;
 
 export function photoURL(photo:PhotoFit,thumb=false){
-  const filename='loft/concepts/photos/'+(thumb?'thumbs/':'')+photo.id+'.webp';
+  const filename=photo.revised
+    ? 'products/room-fits/'+(thumb?'thumbs/':'full/')+'studio-'+photo.id+'.webp'
+    : 'loft/concepts/photos/'+(thumb?'thumbs/':'')+photo.id+'.webp';
   return asset(filename as 'loft/concepts/photos/kitchen.webp')+'?v='+data.revision;
 }
 
@@ -44,20 +49,17 @@ export function photoConfig(photo:PhotoFit, current:Config):Config {
       }
       if(photo.program==='kitchen'||photo.program==='buffet')Object.assign(changes,{'kitchen-microwave':'tesler-2035','kitchen-kettle':'qcooker','kitchen-board':'none','kitchen-jug':'none','kitchen-plinth':'kick-pine'});
       if(photo.program==='entry')Object.assign(changes,{'entry-shoes':'shoe-iron-two','entry-mirror':'mirror-vertical','entry-hooks':'hooks5'});
-      if(photo.program==='wash')Object.assign(changes,{'wc-mirror':'mixline','wc-pipes':'screen-pipes','wc-drain':'screen-drain','wc-supply':'screen-supply','wc-boiler':'screen-boiler'});
+      if(photo.program==='wash')Object.assign(changes,{'wc-pipes':'screen-pipes','wc-drain':'none','wc-supply':'none','wc-boiler':'screen-boiler'});
     }
   }
-  const showTrees=treeAngles.has(photo.angle);
-  const trees=showTrees?(photo.trees??'full') as TreePaint:current.trees;
   const heatGuards=heatAngles.has(photo.angle)?Boolean(photo.guards):current.heatGuards;
   const nicheGrille=nicheAngles.has(photo.angle)?photo.grille!==false:current.nicheGrille;
   const storage=photo.program==='storage'?photo.storage:selectedStorage(current);
   if(storage && storage!=='none')proposed.changes['hall-storage']=storage;
   else delete proposed.changes['hall-storage'];
-  return {...proposed,trees,heatGuards,nicheGrille,mode:'photo',angle:photo.angle,evening:false,camera:undefined};
+  return {...proposed,trees:'crowns',heatGuards,nicheGrille,mode:'photo',angle:photo.angle,evening:false,camera:undefined};
 }
 
-const treeAngles=new Set(['bench-front','bench-wide','kitchen-wide','tree-door','from-entry','entry']);
 const heatAngles=new Set(['heaters','window-table','window-close','window-wide']);
 const nicheAngles=new Set(['niche','kitchen-wide','from-entry']);
 
@@ -65,8 +67,7 @@ const nicheAngles=new Set(['niche','kitchen-wide','from-entry']);
 export function previewForAngle(angle:string,c:Config):PhotoFit {
   const options=photographs.filter(p=>p.angle===angle);
   if(angle==='storage-wall')return options.find(p=>p.storage===selectedStorage(c))??options[0];
-  const matching=options.filter(p=>(!treeAngles.has(angle)||(p.trees??'full')===(c.trees??'full'))
-    &&(!heatAngles.has(angle)||Boolean(p.guards)===Boolean(c.heatGuards))
+  const matching=options.filter(p=>(!heatAngles.has(angle)||Boolean(p.guards)===Boolean(c.heatGuards))
     &&(!nicheAngles.has(angle)||(p.grille!==false)===(c.nicheGrille!==false)));
   return matching.find(p=>angle==='kitchen-wide'&&p.program===(c.niche??layouts.find(l=>l.id===c.layout)?.niche))??matching[0]??options[0];
 }
@@ -74,7 +75,6 @@ export function previewForAngle(angle:string,c:Config):PhotoFit {
 // Match what can be seen in this photograph. An edit in a different room has no effect on a kitchen close-up.
 function matches(photo:PhotoFit,c:Config):boolean {
   if(c.angle!==photo.angle||c.evening)return false;
-  if(treeAngles.has(c.angle)&&(photo.trees??'full')!==(c.trees??'full'))return false;
   if(heatAngles.has(c.angle)&&Boolean(photo.guards)!==Boolean(c.heatGuards))return false;
   if(nicheAngles.has(c.angle)&&(photo.grille!==false)!==(c.nicheGrille!==false))return false;
   if(photo.program==='heat')return !c.shaded;
@@ -104,7 +104,7 @@ function matches(photo:PhotoFit,c:Config):boolean {
 }
 
 export function matchingPhoto(c:Config,id:string|null) {
-  const preferred=photographs.find(p=>p.id===id);
+  const preferred=photographs.find(p=>p.id===publishedPhotoId(id));
   if(preferred&&matches(preferred,c))return preferred;
   return photographs.find(p=>p.angle===c.angle&&matches(p,c))??null;
 }

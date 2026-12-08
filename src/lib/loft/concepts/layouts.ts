@@ -5,7 +5,7 @@ function table(x:number,y:number,angle:0|90,model:string, sides:[number,number]=
 export const layouts:Layout[]=[
   {id:'long-supper',name:'Длинный ужин',use:'Ужин',text:'Три стола 110 × 60 см соединены торцами в линию длиной 3,30 м. У всех двенадцати гостей свой край столешницы. От входа к кухне остаётся отдельный путь.',chair:'white4',hallLamp:'tdm-warm',niche:'buffet',entry:'vertical',
     tables:[table(180,420,0,'credo110'),table(290,420,0,'credo110'),table(400,420,0,'credo110')]},
-  {id:'window-bench',name:'У окна и у лавки',use:'Ужин',text:'Один большой стол стоит у панорамного окна. Второй развёрнут вдоль деревьев, два места занимает лавка.',niche:'lounge',entry:'vertical',
+  {id:'window-bench',name:'У окна и у лавки',use:'Ужин',text:'Один большой стол стоит у панорамного окна. Второй стоит вдоль лавки, два места занимает лавка.',niche:'lounge',entry:'vertical',
     tables:[table(200,425,0,'fold160',[2,2],[true,true]),table(565,404,90,'fold160',[2,2],[true,true],'minus')]},
   {id:'parallel',name:'Две параллели',use:'Встреча',text:'Два стола стоят вдоль зала. Между ними удобно передавать материалы через ряд, а дальний стол использует стационарную лавку.',chair:'white4',niche:'work',entry:'horizontal',
     tables:[table(306,400,90,'fold160',[2,2],[true,true]),table(565,404,90,'fold160',[2,2],[true,true],'minus')]},
@@ -13,7 +13,7 @@ export const layouts:Layout[]=[
     tables:[table(178,428,0,'credo110'),table(418,120,0,'credo110'),table(575,433,90,'credo110',[2,2],[false,false],'minus')]},
   {id:'workshop',name:'Мастерская',use:'Мастер-класс',text:'Две столешницы образуют общий рабочий ряд на восемь человек. Отдельная четвёрка работает у окна; ведущему отведена ниша.',chair:'white4',niche:'work',entry:'vertical',
     tables:[table(425,330,90,'credo110'),table(425,440,90,'credo110'),table(160,427,0,'credo110')]},
-  {id:'window-line',name:'Банкет у окна',use:'Ужин',text:'Два модуля соединены в стол 220 × 60 см перед окнами. Четверо сидят у деревьев за отдельным столом. Компактные модули можно вынести по одному.',chair:'white4',niche:'buffet',entry:'horizontal',
+  {id:'window-line',name:'Банкет у окна',use:'Ужин',text:'Два модуля соединены в стол 220 × 60 см перед окнами. Четверо сидят у лавки за отдельным столом. Компактные модули можно вынести по одному.',chair:'white4',niche:'buffet',entry:'horizontal',
     tables:[table(160,420,0,'credo110',[2,2],[true,false]),table(270,420,0,'credo110',[2,2],[false,true]),table(575,428,90,'credo110',[2,2],[false,false],'minus')]},
   {id:'extend-bench',name:'Раздвижной у лавки',use:'Ужин',text:'У лавки стоит раздвижной стол 130–160 см. У окна стол «Семья» вырастает со 150 до 200 см, добавляя два полноценных места у длинных сторон.',niche:'buffet',entry:'vertical',
     tables:[{...table(205,422,0,'family200',[2,2],[true,true]),openSides:[3,3]},table(567,404,90,'grande160',[2,2],[true,true],'minus')]},

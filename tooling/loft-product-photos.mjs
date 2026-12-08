@@ -1,66 +1,97 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
-// The public bundle contains seller thumbnails. The private room album is generated separately.
-const release = 'https://github.com/VPKST/loft46-plan/releases/download/loft46-studio-v2.9';
-const expectedHash = '633f699a0df9e196bdf701202c81c27200487ec69b284c8e5411e2e3a427a15e';
-const archiveName = 'product-photos.json.gz';
-const cacheDir = 'node_modules/.cache/loft46';
-const catalogDir = 'dist/products';
-const cacheFile = join(cacheDir, expectedHash + '.json.gz');
+const releaseRoot = 'https://github.com/VPKST/loft46-plan/releases/download';
+const development = process.argv.includes('--dev');
+const root = development ? 'static' : 'dist';
+const destination = join(root, 'products');
+const cache = 'node_modules/.cache/loft46';
 
-function verified(bytes) {
-  return createHash('sha256').update(bytes).digest('hex') === expectedHash;
-}
-
-async function loadArchive() {
-  const localFile = process.env.LOFT_PRODUCT_PHOTOS_ARCHIVE;
-  if (localFile) {
-    const bytes = await readFile(localFile);
-    if (!verified(bytes)) throw new Error('Invalid product photo archive checksum');
+async function download(bundle) {
+  function verified(bytes) {
+    return createHash('sha256').update(bytes).digest('hex') === bundle.hash;
+  }
+  const override = process.env[bundle.variable];
+  if (override) {
+    const bytes = await readFile(override);
+    if (!verified(bytes)) throw new Error('Invalid checksum for ' + bundle.name);
     return bytes;
   }
 
+  const cachedPath = join(cache, bundle.hash + '.json.gz');
   try {
-    const cached = await readFile(cacheFile);
-    if (verified(cached)) return cached;
+    const bytes = await readFile(cachedPath);
+    if (verified(bytes)) return bytes;
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
 
-  const response = await fetch(release + '/' + archiveName, { signal: AbortSignal.timeout(25000) });
-  if (!response.ok) throw new Error('Product photo archive HTTP ' + response.status);
+  const url = [releaseRoot, bundle.release, bundle.name].join('/');
+  const response = await fetch(url, { signal: AbortSignal.timeout(60000) });
+  if (!response.ok) throw new Error(bundle.name + ' HTTP ' + response.status);
   const bytes = Buffer.from(await response.arrayBuffer());
-  if (!verified(bytes)) throw new Error('Invalid product photo archive checksum');
-  await mkdir(cacheDir, { recursive: true });
-  await writeFile(cacheFile, bytes);
+  if (!verified(bytes)) throw new Error('Invalid checksum for ' + bundle.name);
+  await mkdir(cache, { recursive: true });
+  await writeFile(cachedPath, bytes);
   return bytes;
 }
 
-async function installPhotos() {
-  const archive = JSON.parse(gunzipSync(await loadArchive()).toString('utf8'));
-  const catalog = JSON.parse(await readFile(join(catalogDir, 'catalog.json'), 'utf8'));
-  await mkdir(join(catalogDir, 'photos'), { recursive: true });
-  let count = 0;
-  for (const product of catalog.products) {
-    for (const pic of product.pics) {
-      if (!/^photos\/[a-z0-9-]+\.webp$/.test(pic.preview) || !archive[pic.preview]) {
-        throw new Error('Missing product photo for ' + product.id);
-      }
-      const bytes = Buffer.from(archive[pic.preview], 'base64');
-      await writeFile(join(catalogDir, pic.preview), bytes);
-      count++;
-    }
+async function install(bundle) {
+  const data = JSON.parse(gunzipSync(await download(bundle)).toString('utf8'));
+  const all = new Set(bundle.files);
+  for (const file of all) {
+    if (!bundle.allowed.test(file) || !data[file]) throw new Error('Missing photograph ' + file);
+    const target = join(destination, file);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, Buffer.from(data[file], 'base64'));
   }
-  console.info('Installed ' + count + ' verified product photographs.');
+  console.info('Installed ' + all.size + ' photos from ' + bundle.name);
 }
 
-try {
-  await installPhotos();
-} catch (error) {
-  if (process.env.CI || process.env.LOFT_PRODUCT_PHOTOS_ARCHIVE) throw error;
-  // A fresh checkout can still be built offline; the catalog also has original seller URLs.
-  console.warn('Product previews will use seller URLs. ' + error.message);
+async function readJson(name) {
+  return JSON.parse(await readFile(join(destination, name), 'utf8'));
+}
+
+const catalog = await readJson('catalog.json');
+const rooms = await readJson('rooms.json');
+// Frames with a new image and legacy studio revisions share one verified download.
+const newFrames = rooms.frames.filter(frame => frame.image.startsWith('room-fits/'));
+const bundles = [
+  {
+    name: 'product-photos.json.gz', release: 'loft46-studio-v2.9',
+    hash: '633f699a0df9e196bdf701202c81c27200487ec69b284c8e5411e2e3a427a15e',
+    variable: 'LOFT_PRODUCT_PHOTOS_ARCHIVE', allowed: /^photos\/[a-z0-9-]+\.webp$/,
+    files: catalog.products.flatMap(p => p.pics.map(pic => pic.preview)),
+  },
+  {
+    name: 'room-fits.json.gz', release: 'loft46-studio-v2.10',
+    hash: 'dc21dfa29f37e6497147775c96f8ad98d37835646eeb13e8151e95ad0e98d47a',
+    variable: 'LOFT_ROOM_PHOTOS_ARCHIVE', allowed: /^room-fits\/(full|thumbs)\/[a-z0-9-]+\.webp$/,
+    files: newFrames.flatMap(frame => [frame.image, frame.thumb]),
+  },
+];
+
+for (const bundle of bundles) {
+  try {
+    await install(bundle);
+  } catch (error) {
+    if (process.env.CI || process.env[bundle.variable] || bundle.name === 'room-fits.json.gz') throw error;
+    // The catalog retains original seller URLs for a fresh offline source checkout.
+    console.warn('Product previews will use seller URLs. ' + error.message);
+  }
+}
+
+// Older links to image files still resolve to the current wall finish on a published site.
+if (!development) {
+  const studio = JSON.parse(await readFile('src/lib/loft/concepts/photofits.json', 'utf8'));
+  const aliases = new Map(Object.entries(studio.aliases));
+  for (const shot of studio.photos.filter(shot => shot.revised)) aliases.set(shot.id, shot.id);
+  for (const [file, canonical] of aliases) {
+    for (const [source, folder] of [['full', ''], ['thumbs', 'thumbs']]) {
+      await copyFile(join(destination, 'room-fits', source, 'studio-' + canonical + '.webp'),
+        join(root, 'loft/concepts/photos', folder, file + '.webp'));
+    }
+  }
 }

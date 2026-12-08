@@ -30,13 +30,13 @@ export async function makeConcept(layout:Layout,c:Config,places:Placement[]){
   const pkg=project.projectPackage!;
   const floor=project.floors[0];
   floor.doors=floor.doors.map(studioDoor);
-  floor.furniture=floor.furniture.filter(item=>!['entry-slats-two','entry-mirror'].includes(item.id) && !(item.id==='tree-mural' && c.trees==='plain'));
+  floor.furniture=floor.furniture.filter(item=>!['entry-slats-two','entry-mirror'].includes(item.id));
   const visible = places.filter(item => !item.hidden);
   const unique=new Set(visible.map(p=>'lc-'+p.piece.id));
   const fixedModels:Record<string,string>={'olive-sink':'existing-kitchen','upper-cupboard':'existing-upper','fridge':'existing-tall','kitchen-backsplash':'existing-splash',
     'bath-vanity':'existing-vanity','wc-west':'existing-clay-end','wc-east':'existing-clay-end','wc-south':'existing-clay-side','wc-door-lining':'existing-clay-door'};
   fixedModels['niche-floor']='niche-vinyl';
-  if(c.trees==='crowns')fixedModels['tree-mural']='hall-crowns';
+  fixedModels['tree-mural']='hall-crowns';
   const fittings:[string,number,number,number,number][]=[
     ['existing-wc-feed',853,459,1,90],['existing-wc-vent',858,504,227,270],
     ['existing-vanity-feed',sinkFeed.x,sinkFeed.y,sinkFeed.elevation,0],
@@ -66,7 +66,7 @@ export async function makeConcept(layout:Layout,c:Config,places:Placement[]){
         item.elevation=1.8;
         item.sourceCategory='Моющееся ПВХ-покрытие в нише';
       }
-      if(item.id==='tree-mural')item.sourceCategory='Три цветные кроны над лавкой';
+      if(item.id==='tree-mural')item.sourceCategory='Три цветных пятна над лавкой';
       if(pieceById[fixed].note)item.details={...item.details,note:pieceById[fixed].note};
       item.height=pieceById[fixed].height;
       if(item.id==='upper-cupboard')item.elevation=kitchenCounter.upperBottom;
@@ -94,7 +94,7 @@ export async function makeConcept(layout:Layout,c:Config,places:Placement[]){
     if(project.attachmentNames)delete project.attachmentNames[d.assetName];
   }
   // An editable copy is keyed by its furnishing choices. Lighting and camera are viewing preferences.
-  const signature=JSON.stringify(['studio-6',layout.id,c.extended,Boolean(c.shaded),c.niche??layout.niche,c.trees??'full',Boolean(c.heatGuards),c.nicheGrille!==false,Object.entries(c.changes).sort()]);
+  const signature=JSON.stringify(['studio-7',layout.id,c.extended,Boolean(c.shaded),c.niche??layout.niche,Boolean(c.heatGuards),c.nicheGrille!==false,Object.entries(c.changes).sort()]);
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(signature));const short=Array.from(new Uint8Array(hash).slice(0,7),n=>n.toString(16).padStart(2,'0')).join('');
   project.id='loft46-concept-'+short;project.name='Лофт 46 · '+roomTitle(layout,c);project.description=roomDescription(layout,c,places)+' Габариты помещения предварительные. Геометрия предметов — размерная визуализация выбранных исполнений.';
   project.updatedAt=new Date();

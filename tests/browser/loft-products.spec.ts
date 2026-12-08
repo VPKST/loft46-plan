@@ -37,3 +37,34 @@ test('seller photos, product filters and room fittings stay associated with the 
   await expect(cards.first().getByRole('link', { name: 'На фото лофта' })).toHaveAttribute('href', /photo=wall-tall-step/);
   await expect(cards.getByRole('link', { name: 'На фото лофта' })).toHaveCount(await cards.count());
 });
+
+test('each furniture alternative opens its scene and two scenes can be compared', async ({ page }) => {
+  await page.goto('/products/room.html?product=family200&v=bench-family-mareon&compare=bench-wotan-markus');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('img.scene')).toHaveCount(2);
+  await expect(dialog.locator('.panel').first().getByRole('heading', { name: /Семья/ })).toBeVisible();
+  await expect(dialog.locator('.panel').last().getByRole('heading', { name: /Маркус/ })).toBeVisible();
+  await expect(dialog.locator('.panel').first().getByRole('link', { name: /Мареон/ })).toHaveAttribute('href', /^https:/);
+  await page.getByLabel('Сравнить с другим кадром').selectOption('');
+  await expect(dialog.locator('img.scene')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(page.getByLabel('Предмет', { exact: true })).toHaveValue('family200');
+  await expect(page.locator('.tile').first()).toHaveAttribute('data-scene', 'bench-family-front');
+  await page.getByLabel('Предмет', { exact: true }).selectOption('brown120-used');
+  await expect(page.locator('.tile').first()).toContainText('Есть предметы по описанию');
+});
+
+
+test('current photo variants keep the chosen wall and curtain treatment', async ({page}) => {
+  await page.goto('/concepts/?photo=bench-front-vienna-plain');
+  await expect(page.locator('[data-photo-fit]')).toHaveAttribute('data-photo-fit','bench-front-vienna');
+  await expect(page.getByRole('button',{name:'Со стволами'})).toHaveCount(0);
+  await page.goto('/products/room.html?v=window-drapes-open&compare=window-drapes-closed');
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.locator('img.scene')).toHaveCount(2);
+  await expect(dialog.getByText(/Готовая длина IRIS/)).toBeVisible();
+  await page.goto('/products/index.html?q=BEROSSI');
+  await expect(page.getByText('Отложено по решению владельца')).toBeVisible();
+  await expect(page.getByRole('link',{name:'На фото лофта'})).toHaveCount(0);
+});

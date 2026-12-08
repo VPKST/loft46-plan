@@ -5,7 +5,7 @@ import { shots } from './shots';
 import { pieceById } from './pieces';
 import { cameraParam, readCamera } from './cameraLink';
 
-export const initialConfig = ():Config => ({layout:layouts[0].id,angle:'window-wide',mode:'photo',evening:false,extended:false,changes:{}});
+export const initialConfig = ():Config => ({layout:layouts[0].id,angle:'window-wide',mode:'photo',evening:false,extended:false,trees:'crowns',changes:{}});
 export function readSelection(q:URLSearchParams):Config{
   const id=q.get('layout'),v=q.get('angle'),m=q.get('mode');
   const preset=readPreset(q.get('preset'));
@@ -16,8 +16,7 @@ export function readSelection(q:URLSearchParams):Config{
   if(c.mode==='3d')c.camera=readCamera(q.get('cam'));
   if(c.mode==='plan' && q.get('guests')==='2')c.entryGuests=true;
   c.evening=q.get('light')==='evening';c.extended=q.get('open')==='1';c.shaded=q.get('shade')==='1';
-  const trees=q.get('trees');
-  if(trees==='crowns'||trees==='plain')c.trees=trees;
+  c.trees='crowns';
   c.heatGuards=q.get('heat')==='guards';
   c.nicheGrille=q.get('grille')!=='open';
   const niche=q.get('corner');
@@ -29,7 +28,6 @@ export function selectionParams(c:Config){
   const q=new URLSearchParams({layout:c.layout,angle:c.angle,mode:c.mode});
   if(c.evening)q.set('light','evening');if(c.extended)q.set('open','1');if(c.shaded)q.set('shade','1');
   if(c.niche)q.set('corner',c.niche);
-  if(c.trees&&c.trees!=='full')q.set('trees',c.trees);
   if(c.heatGuards)q.set('heat','guards');
   if(c.nicheGrille===false)q.set('grille','open');
   if(c.mode==='plan' && c.entryGuests)q.set('guests','2');
