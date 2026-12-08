@@ -1,6 +1,7 @@
 import { kitchenCounter, washbasin, sinkFeed } from './roomFixtures';
 import { dining, footprint } from './placements';
 import { pieceById } from './pieces';
+import { storageChoices } from './wallStorage';
 import type { Config, Layout, Placement } from './types';
 
 const coatHooks = ['hooks5', 'hooks-lemer'];
@@ -42,15 +43,24 @@ export function arrangement(layout:Layout,choice:Config) {
   const changing=put('entry-stool','Место для переобувания',['stool-jer','saleev'],'stool-jer',175,248,0,0,'entry');
   changing.x=201-changing.piece.width/2;
   // North wall facing the hall, with the entrance return on the left and the clay alcove on the right.
-  const storage = put('hall-storage','Хранение между тамбуром и нишей',
-    ['triumph-low','used-walnut80','none'],'none',431,0,180,0,'storage');
-  storage.y = 12 + storage.piece.depth / 2;
-  storage.pullY = 36;
-  if (!storage.hidden && storage.piece.id === 'used-walnut80') {
-    storage.x -= storage.piece.width / 2;
-    storage.pullY = storage.piece.width / 2;
-    result.places.push({...storage, key:'hall-storage-right', choiceKey:'hall-storage',
-      name:'Второй шкаф у ниши', x:storage.x + storage.piece.width});
+  const storage = put('hall-storage','Хранение между тамбуром и нишей',Object.keys(storageChoices),'none',431,0,180,0,'storage');
+  if (!storage.hidden) {
+    const id=storage.piece.id, stepped=id==='ash198'||id==='ash198-inside';
+    const secondaries=stepped?['albert159','albert115']:['used-walnut80','maple185'].includes(id)?[id]:[];
+    const width=storage.piece.width+secondaries.reduce((w,s)=>w+pieceById[s].width,0);
+    let left=431-width/2;
+    for(const [index,part] of [id,...secondaries].entries()){
+      const piece=pieceById[part];
+      const unit=index===0?storage:{...storage,key:index===1?'hall-storage-right':'hall-storage-end',name:piece.name,piece};
+      unit.x=left+piece.width/2;unit.y=12+piece.depth/2;left+=piece.width;
+      unit.pullY=piece.kind==='shelf'?0:stepped?piece.width:id==='triumph-low'?36:piece.width/2;
+      if(index)result.places.push(unit);
+    }
+    if(id==='ash198-inside'){
+      const chair=pieceById['nika-folded'];
+      for(let index=0;index<3;index++)put('stored-chair-'+index,'Запасной складной стул '+(index+1),[chair.id],chair.id,storage.x,
+        15+chair.depth/2+index*(chair.depth+.7),180,44,'finish');
+    }
   }
   if(niche==='lounge'){
     const sofa=put('niche-sofa','Диван в нише',['sofa-rimus','nasteka-used','favorit-used','sofa-hippo','sofa-mix'],'sofa-rimus',815,85,270,2,'niche');

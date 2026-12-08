@@ -9,10 +9,10 @@
   const zones=$derived([...new Set(photographs.map(p=>p.zone))]);
   const paired=$derived(selected?.family?photographs.filter(p=>p.family===selected?.family):[]);
   const position=$derived(selected?photographs.findIndex(p=>p.id===selected?.id):-1);
-  const related=$derived(selected?photographs.filter(p=>p.zone===selected?.zone):photographs);
+  const related=$derived(selected?photographs.filter(p=>p.zone===selected?.zone&&(p.angle!=='storage-wall'||p.family===selected?.family)):photographs);
   function select(photo:PhotoFit){message='';choose(photo);}
   function variation(p:PhotoFit){
-    if(p.family==='storage-wall')return storageChoices[p.storage as keyof typeof storageChoices];
+    if(p.angle==='storage-wall')return storageChoices[p.storage as keyof typeof storageChoices];
     if(p.family==='heat-detail')return p.guards?'С экранами':'Открытые приборы';
     if(p.family==='niche-detail')return p.grille?'С решёткой':'Открытые узлы';
     return p.trees==='plain'?'Белая стена':p.trees==='crowns'?'Только кроны':'Со стволами';

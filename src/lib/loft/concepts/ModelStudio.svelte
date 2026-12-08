@@ -219,8 +219,14 @@
   }}>{#each Object.entries(nicheNames) as [id,name]}<option value={id}>{name}</option>{/each}</select>
   <label for="hall-storage">Хранение между тамбуром и нишей</label>
   <select id="hall-storage" value={selectedStorage(c)} onchange={e=>chooseStorage(e.currentTarget)}>
-    {#each Object.entries(storageChoices) as [id,label]}<option value={id}>{label}</option>{/each}
+    {#each ['ash198','ash198-inside','maple185','none'] as id}<option value={id}>{storageChoices[id as keyof typeof storageChoices]}</option>{/each}
+    <optgroup label="Ранее — низкие тумбы"><option value="triumph-low">{storageChoices['triumph-low']}</option><option value="used-walnut80">{storageChoices['used-walnut80']}</option></optgroup>
   </select>
+  {#if selectedStorage(c)==='ash198'||selectedStorage(c)==='ash198-inside'}
+    <p class="storage-gap">Три секции занимают 185 см вдоль стены. Слева шкаф для трёх запасных стульев «Ника 2». Для примерки нужен чистый проём 43 × 108 см и глубина 35 см. Внутренние размеры предстоит снять у продавца.</p>
+  {:else if selectedStorage(c)==='maple185'}
+    <p class="storage-gap">Два шкафа занимают 160 × 58 см. В одном помещаются по расчёту четыре сложенных стула «Ника 2», если проём от 43 × 108 см и глубина от 46 см.</p>
+  {/if}
   {#if storageGap}<p class="storage-gap">По плану перед фасадами свободно {storageGap.closed} см. С открытыми створками — {storageGap.open} см. Замер до ближайшего препятствия напротив с учётом отодвинутых стульев.</p>{/if}
   <label for="tree-paint">Стена над лавкой</label>
   <select id="tree-paint" value={c.trees??'full'} onchange={e=>update({trees:e.currentTarget.value as TreePaint})}>

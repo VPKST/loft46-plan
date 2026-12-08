@@ -610,6 +610,47 @@ for(const p of pieces) {
   else if(kind==='mat'){box(c,0,h/2,0,w,h,d,.4);const n=Math.floor(w/3);for(let j=0;j<n;j++)box(f,(j+.5-n/2)*w/n,h*.8,0,.3,h*.4,d*.97);}
   else if(kind==='hooks'){box(f,0,h*.54,d*.18,w,h*.64,d*.31,1);for(let i=0;i<5;i++){const n=5,x=(i+.5-n/2)*w/n;post(c,x,h*.42,d*.15,x,h*.52,-d*.40,.7);post(c,x,h*.52,-d*.40,x,h*.73,-d*.45,.7);}}
   else if (kind === 'mirror') mirror();
+  else if (form==='ash-closed'||form==='ash-inside'||form==='maple-double') {
+    const panel=1.8, front=-d/2, dual=form==='maple-double';
+    const back=dual?'#c2a074':'#c6bdab', steel='#b4b3ad';
+    box(back,0,h/2,d/2-.4,w-.8,h-.5,.8);
+    for (const x of [-w/2+panel/2,w/2-panel/2]) box(c,x,h/2,.7,panel,h,d-1.4);
+    for (const y of [2.4,h-panel/2,h-(dual?24:29)]) box(c,0,y,.7,w-panel*2,panel,d-1.4);
+    if(!dual)box(c,0,43,.7,w-panel*2,2,d-1.6);
+    if(dual)post(steel,-w/2+panel,h-32,0,w/2-panel,h-32,0,1.3,1.3,true);
+    else post(steel,0,h-31,-d*.25,0,h-31,d*.36,.8,.8,true);
+    if(form!=='ash-inside'){
+      const count=dual?2:1,span=w/count;
+      for(let i=0;i<count;i++){
+        const x=(i+.5-count/2)*span;
+        box(c,x,h/2+.5,front+.9,span-1,h-2.7,1.8,.22);
+        const hx=dual?(i===0?-3:3):(-w/2+3.1),hy=h*.48;
+        post(steel,hx,hy-4.2,front,hx,hy-3.8,front-1.8,.46,.56,true);
+        post(steel,hx,hy-3.8,front-1.8,hx,hy+3.8,front-1.8,.56,.56,true);
+        post(steel,hx,hy+3.8,front-1.8,hx,hy+4.2,front,.56,.46,true);
+      }
+    }
+  }
+  else if(form==='albert-four'||form==='albert-three'){
+    const levels=form==='albert-four'?4:3;
+    for(const x of [-w/2+1.6,w/2-1.6])for(const z of [-d/2+1.1,d/2-1.1])box(f,x,h/2,z,3.2,h,2.2,.12);
+    for(let i=0;i<levels;i++){
+      const y=9+i*(h-16)/(levels-1);
+      for(const x of [-w/2+2.6,w/2-2.6])box(f,x,y-1.2,0,1.8,3.8,d-3);
+      for(let slat=0;slat<6;slat++)box(c,0,y,(slat-2.5)*(d-1)/6,w-2,1.4,(d-1)/6-.45,.11);
+    }
+  }
+  else if(form==='folded-seat'){
+    const rail=w/2-1.3;
+    for(const x of [-rail,rail]){
+      post(f,x,1,-d*.37,x,h-5,d*.31,1,1,true);
+      post(f,x,1,d*.39,x,h*.57,-d*.26,.95,.95,true);
+      disc('#514f49',x,1.1,d*.39,1.05,2);
+    }
+    post(f,-rail,8,.35*d,rail,8,.35*d,.82,.82,true);
+    box(c,0,h-12,d*.31,w-3,22,3.1,2.3);
+    box(c,0,h*.53,-d*.17,w-3.4,39,4.7,1.9,-.055);
+  }
   else if (form === 'triumph') {
     const foot = 9, panel = 1.6, third = w / 3, mid = (h + foot) / 2;
     for (const x of [-w / 2 + 3, w / 2 - 3]) for (const z of [-d / 2 + 3, d / 2 - 3]) {

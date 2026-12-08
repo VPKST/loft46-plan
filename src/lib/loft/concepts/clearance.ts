@@ -64,14 +64,18 @@ export function obstacles(places:Placement[]):Box[] {
 export function storageApproach(shell:Shell,places:Placement[]) {
   const units=places.filter(p=>p.role==='storage'&&!p.hidden);
   if(!units.length)return null;
-  const left=Math.min(...units.map(p=>p.x-p.piece.width/2));
-  const right=Math.max(...units.map(p=>p.x+p.piece.width/2));
-  const face=units[0].y+units[0].piece.depth/2;
-  const ahead=[...shell.walls,...shell.leaves,...shell.solids,...obstacles(places)].filter(r=>
-    !units.some(p=>p.key===r.id) && r.x+r.w/2>left && r.x-r.w/2<right && r.y+r.h/2>face);
-  if(!ahead.length)return null;
-  const remaining=Math.max(0,Math.min(...ahead.map(r=>r.y-r.h/2))-face);
-  return {closed:Math.floor(remaining),open:Math.floor(Math.max(0,remaining-(units[0].pullY??0)))};
+  const keys=new Set(units.map(p=>p.key));
+  const obstaclesAhead=[...shell.walls,...shell.leaves,...shell.solids,...obstacles(places)].filter(r=>!keys.has(r.id));
+  let closed=Infinity,open=Infinity;
+  for(const p of units){
+    const r=footprint(p),face=r.y+r.h/2;
+    for(const a of obstaclesAhead){
+      if(a.x+a.w/2<=r.x-r.w/2||a.x-a.w/2>=r.x+r.w/2||a.y+a.h/2<=face)continue;
+      const gap=a.y-a.h/2-face;
+      closed=Math.min(closed,gap);open=Math.min(open,gap-(p.pullY??0));
+    }
+  }
+  return Number.isFinite(closed)?{closed:Math.floor(Math.max(0,closed)),open:Math.floor(Math.max(0,open))}:null;
 }
 function intersectsDoorSweep(rect:Rect, arcs:Arc[]):boolean {
   return arcs.some(arc => {

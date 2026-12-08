@@ -3,6 +3,21 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { Project } from '../../src/lib/models/types';
 
+test('high cupboards show the chair clearances and an editable cutaway with three reserve seats',async({page})=>{
+  await page.goto('/concepts/?photo=wall-tall-step');
+  await page.getByRole('button',{name:'Три сложенных стула внутри',exact:true}).click();
+  await expect(page.locator('img[data-photo-fit]')).toHaveAttribute('data-photo-fit','wall-tall-inside');
+  await page.getByRole('button',{name:'План',exact:true}).click();
+  await expect(page.getByLabel('Хранение между тамбуром и нишей')).toHaveValue('ash198-inside');
+  await expect(page.getByText(/чистый проём 43 × 108/)).toBeVisible();
+  const downloading=page.waitForEvent('download');await page.getByRole('button',{name:'Скачать проект',exact:true}).click();
+  const project:Project=JSON.parse(await readFile((await (await downloading).path())!,'utf8'));
+  expect(project.floors[0].furniture.filter(i=>i.customModelId==='lc-nika-folded')).toHaveLength(3);
+  await page.getByLabel('Хранение между тамбуром и нишей').selectOption('maple185');
+  await page.getByRole('button',{name:'Фото',exact:true}).click();
+  await expect(page.locator('img[data-photo-fit]')).toHaveAttribute('data-photo-fit','wall-tall-maple');
+});
+
 test('wall storage switches the measured plan, photo and editable cabinets together',async({page})=>{
   await page.goto('/concepts/?layout=extend-bench&angle=bench-wide&mode=plan&shade=1');
   const choice=page.getByLabel('Хранение между тамбуром и нишей');

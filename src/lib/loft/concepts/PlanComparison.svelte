@@ -17,7 +17,7 @@
      {@const r=swept(p)}<rect x={r.x-r.w/2} y={r.y-r.h/2} width={r.w} height={r.h} fill="#b1b8a3" fill-opacity=".4" stroke="#778568" stroke-width="1.5" stroke-dasharray="4 3"><title>Выступ носков обуви до 30 см от стены</title></rect>
    {/each}
    {#each places.filter(p=>p.role==='chair') as p}{@const r=swept(p)}<rect x={r.x-r.w/2} y={r.y-r.h/2} width={r.w} height={r.h} fill="#b1b8a3" fill-opacity=".4" stroke="#778568" stroke-width="1.5" stroke-dasharray="4 3"/>{/each}
-   {#each places.filter(p=>p.role==='storage'&&!p.hidden) as p}
+   {#each places.filter(p=>p.role==='storage'&&!p.hidden&&p.pullY) as p}
      {@const r=footprint(p)}
      <rect x={r.x-r.w/2} y={r.y+r.h/2} width={r.w} height={p.pullY} fill="#e1cfb1" fill-opacity=".4" stroke="#856a48" stroke-dasharray="4 3"><title>Место для открывания створок</title></rect>
    {/each}

@@ -46,6 +46,7 @@ export function finishFor(piece,color,metallic){
   if(metallic)return null;
   const c=color.toLowerCase(),tone=piece.tone.toLowerCase(),frame=(piece.frame??'#b39a73').toLowerCase();
   if(piece.form==='walnut-cupboard' && c===frame)return 'wood';
+  if(['ash-closed','ash-inside','maple-double','albert-four','albert-three'].includes(piece.form)&&c===tone)return 'wood';
   if(c===tone){
     if(piece.form==='vanity')return 'wood';
     if(['buttoned-vinyl','split-bucket'].includes(piece.form))return null;

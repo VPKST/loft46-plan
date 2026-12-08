@@ -21,6 +21,32 @@ const setup=(layout:Layout,changes:Partial<Config>={}):Config=>({
 });
 
 describe('the furnished loft',()=>{
+  it('keeps the stepped chair cupboard, both pine racks and stored chairs individually editable',()=>{
+    const layout=layouts.find(l=>l.id==='extend-bench')!,original=setup(layout);
+    for(const [suffix,ids] of [['step',['ash198','albert159','albert115']],['inside',['ash198-inside','albert159','albert115']],['maple',['maple185','maple185']]] as const){
+      const photo=photographs.find(p=>p.id==='wall-tall-'+suffix)!;
+      const c=readSelection(selectionParams(photoConfig(photo,original)));
+      expect(validSelection(layout,c,shell).notice).toBe('');
+      expect(matchingPhoto(c,null)?.id).toBe(photo.id);
+      const {places,seats}=arrangement(layout,c), units=places.filter(p=>p.role==='storage'&&!p.hidden);
+      expect(units.map(p=>p.piece.id)).toEqual(ids);
+      units.forEach((unit,i)=>{
+        expect(unit.y-unit.piece.depth/2).toBe(12);
+        if(i)expect(unit.x-unit.piece.width/2).toBe(units[i-1].x+units[i-1].piece.width/2);
+      });
+      expect(seats).toHaveLength(arrangement(layout,original).seats.length);
+      const stored=places.filter(p=>p.piece.id==='nika-folded');
+      expect(stored.length).toBe(suffix==='inside'?3:0);
+      stored.forEach((chair,i)=>{
+        expect(chair.x).toBe(units[0].x);
+        expect(chair.elevation+chair.piece.height).toBeLessThan(167);
+        expect(chair.y+chair.piece.depth/2).toBeLessThan(12+units[0].piece.depth-1.8);
+        if(i)expect(chair.y-stored[i-1].y).toBeGreaterThan(chair.piece.depth);
+      });
+      expect(clashes(places,shell)).toEqual([]);
+      expect(storageApproach(shell,places)!.open).toBeGreaterThan(90);
+    }
+  });
   it('keeps the two storage alternatives on the hall side and preserves each choice across views',()=>{
     const layout=layouts.find(l=>l.id==='extend-bench')!,original=setup(layout);
     const before=measureRoute(shell,arrangement(layout,original).places);
