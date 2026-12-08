@@ -63,7 +63,78 @@
   let barriers: ReturnType<typeof walkingWalls> = [];
   import { cutawayFloor } from '$lib/loft/cutaway';
 
-  let { presentation = false, startAt }: { presentation?: boolean; startAt?: WalkStart } = $props();
+  import { pieceById } from '$lib/loft/concepts/pieces';
+  import { PhotographicView, matchCamera, type StudioView } from '$lib/loft/concepts/photographicView';
+  import { asset } from '$app/paths';
+  let { presentation = false, startAt, studio }: { presentation?: boolean; startAt?: WalkStart; studio?: StudioView } = $props();
+  let photoScene:PhotographicView | undefined;
+  let studioCameraKey='';
+  let lastStudioEvening:boolean|undefined;
+  let lastStudioOverview:boolean|undefined;
+  const studioLighting=new THREE.Group();
+  function configureStudio(view:StudioView, force=false) {
+    if(!viewerMounted||!renderer)return;
+    const overviewChanged=lastStudioOverview!==undefined && lastStudioOverview!==view.overview;
+    lastStudioOverview=view.overview;
+    if(overviewChanged && framedContext && !force) rebuildScene(true);
+    const id=view.shot.id+'-'+view.overview+'-'+view.photo;
+    if(force||id!==studioCameraKey){
+      if(walkthroughMode)exitWalkthroughMode();
+      studioCameraKey=id;orbitGlide=null;
+      if(view.overview){
+        camera.clearViewOffset();camera.up.set(0,1,0);camera.fov=50;camera.updateProjectionMatrix();controls.maxPolarAngle=Math.PI/2.02;autoCenterCamera();
+      }else matchCamera(camera,controls,view.shot);
+    }
+    controls.enabled=!view.photo;
+    const service=view.shot.id==='kitchen'||view.shot.id==='bath'||view.shot.id.startsWith('bath-');
+    renderer.toneMappingExposure=view.evening?1.06:service&&!view.overview?.84:1.04;
+    if(view.photo)photoScene?.load(view.plate);
+    if(force||view.evening!==lastStudioEvening){
+      lastStudioEvening=view.evening;
+      sunLight.position.set(-500,740,490);
+      sunLight.target.position.set(390,35,327);
+      scene.add(sunLight.target);
+      sunLight.shadow.camera.left=-580;sunLight.shadow.camera.right=580;
+      sunLight.shadow.camera.top=560;sunLight.shadow.camera.bottom=-560;
+      sunLight.shadow.camera.far=2400;sunLight.shadow.camera.updateProjectionMatrix();
+      sunLight.intensity=view.evening?.10:1.03;hemiLight.intensity=view.evening?.28:.70;
+      fillLight.intensity=view.evening?.22:.39;
+      ambientLight.intensity=view.evening?.13:.23;
+      hemiLight.color.set(view.evening?0xffdbac:0xfffcf4);studioLighting.visible=view.evening;
+    }
+    markSceneDirty();
+  }
+  $effect(()=>{if(studio)configureStudio(studio);});
+  function studioFrame(){
+    if(studio&&photoScene){
+      photoScene.draw(renderer,scene,camera,wallGroup,studio);
+      const ready=photoScene.ready(studio) && !wallGroup.children.some(item=>item.userData.studioAssetPending);
+      const frame=[get(currentProject)?.id,studio.shot.id,studio.photo,studio.evening,studio.overview].join('/');
+      const key=frame+'/'+ready;
+      if(renderer.domElement.dataset.studioFrame!==key){
+        renderer.domElement.dataset.studioFrame=key;
+        renderer.domElement.dataset.studioReady=String(ready);
+        studio.onReady?.(ready?frame:'');
+      }
+    }else renderer.render(scene,camera);
+  }
+  export function saveView(){takeScreenshot();}
+  export function captureStudioPng(maxEdge=1600):string|undefined {
+    if(!studio||!photoScene||!renderer||renderer.domElement.dataset.studioReady!=='true')return;
+    const size=renderer.getSize(new THREE.Vector2()),ratio=renderer.getPixelRatio();
+    const scale=Math.min(maxEdge,renderer.capabilities.maxTextureSize)/Math.max(size.x,size.y);
+    try{
+      renderer.setPixelRatio(1);
+      renderer.setSize(Math.max(1,Math.round(size.x*scale)),Math.max(1,Math.round(size.y*scale)),false);
+      studioFrame();
+      return renderer.domElement.toDataURL('image/png');
+    }finally{
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(size.x,size.y,false);
+      markSceneDirty();
+    }
+  }
+
   let section = $state(true);
   let container: HTMLDivElement;
   let renderer: THREE.WebGLRenderer;
@@ -95,6 +166,7 @@
   let currentFloor = $state.raw<Floor | null>(null);
   let renderedSignature: string | null = null;
   let framedContext: FramingContext | null = null;
+  let previousStudioContext: FramingContext | null = null;
   let wallGroup: THREE.Group;
 
   // Raycasting for wall selection in 3D
@@ -912,8 +984,8 @@
       pointerDownPos = { x: e.clientX, y: e.clientY };
     });
     renderer.domElement.addEventListener('pointerup', (e) => {
-      // Only select in edit mode, and only if mouse didn't move much (not a drag/orbit)
-      if (!editMode) return;
+      // A studio tap selects a furnishing, while orbiting or walking keeps the current choice.
+      if ((!editMode&&!studio?.onPick) || !e.isPrimary || e.button!==0) return;
       const dx = e.clientX - pointerDownPos.x;
       const dy = e.clientY - pointerDownPos.y;
       if (Math.hypot(dx, dy) > 5) return;
@@ -923,6 +995,13 @@
       mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(mouse, camera);
+
+      if(studio?.onPick){
+        if(studio.photo && !photoScene?.canPickAt(studio.shot.id,(mouse.x+1)/2,(1-mouse.y)/2))return;
+        const selected=pickAlongRay();
+        if(selected?.tag.kind==='furniture'&&selected.tag.id.startsWith('option-'))studio.onPick(selected.tag.id.slice(7));
+        return;
+      }
 
       // Camera placement mode: first click = position, second click = look-at target
       if (cameraPlacementMode) {
@@ -1834,8 +1913,14 @@
     // Furniture
     const furnitureOffsets = furnitureDepthOffsets(floor.furniture);
     for (const [i, fi] of floor.furniture.entries()) {
-      const model = createPlacedFurnitureModel(fi, markSceneDirty, get(currentProject) ?? undefined, furnitureOffsets[i]);
-      if (model) { model.userData.pick = { kind: 'furniture', id: fi.id } satisfies PickTag; wallGroup.add(model); }
+      const track=Boolean(studio&&fi.customModelId);
+      const onLoaded=track?(model:THREE.Group)=>{model.userData.studioAssetPending=false;markSceneDirty();}:markSceneDirty;
+      const model = createPlacedFurnitureModel(fi, onLoaded, get(currentProject) ?? undefined, furnitureOffsets[i]);
+      if (model) {
+        if(track)model.userData.studioAssetPending=true;
+        model.userData.pick = { kind: 'furniture', id: fi.id } satisfies PickTag;
+        wallGroup.add(model);
+      }
     }
 
     // Room floors with materials + floating labels
@@ -1993,7 +2078,7 @@
         ceilMesh.userData.renderExclude = true;
         ceilMesh.userData.xray = true;
         ceilMesh.rotation.x = -Math.PI / 2;
-        ceilMesh.visible = !presentation || walkthroughMode;
+        ceilMesh.visible = !presentation || walkthroughMode || Boolean(studio && !studio.overview);
         ceilMesh.position.y = slope ? 0 : (ceilingHeight ?? 0);
         ceilMesh.receiveShadow = true;
         wallGroup.add(ceilMesh);
@@ -2195,7 +2280,7 @@
       activeFloorElevation = 0;
       floorPlane.constant = 0;
       sceneGround.position.y = -1;
-      buildWalls(presentation && section && !walkthroughMode ? cutawayFloor(currentFloor) : currentFloor);
+      buildWalls(presentation && section && (!studio || studio.overview) && !walkthroughMode ? cutawayFloor(currentFloor) : currentFloor);
       buildStairwell(stairwellView(project.floors, currentFloor.id));
     }
     // Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
@@ -2206,7 +2291,7 @@
       orbitGlide = null;
       raiseViewpoint(camera.position, controls.target, activeFloorElevation - previousElevation);
       controls.update();
-    } else if (shouldFrameScene(framedContext, context)) autoCenterCamera();
+    } else if (shouldFrameScene(framedContext, context) && (!studio || !framedContext)) autoCenterCamera();
     framedContext = context;
     wallHighlight.apply(wallMeshMap, selectedWallId3D);
     editOverlay?.sceneRebuilt();
@@ -2219,6 +2304,26 @@
       updateInteriorCamera();
       updateCameraMarkerFromState();
       cameraPreviewDirty = true;
+    }
+    if(studio && photoScene){
+      for(const [mesh,wallId] of wallMeshMap) mesh.userData.studioWall=wallId;
+      photoScene.contacts(scene,currentFloor.furniture);
+      studioLighting.clear();
+      for(const fixture of currentFloor.furniture){
+        const piece=fixture.customModelId?.startsWith('lc-') ? pieceById[fixture.customModelId.slice(3)] : undefined;
+        const isExisting=fixture.id==='pendant' || fixture.id.startsWith('niche-light');
+        if(!isExisting && !['lamp','floorlamp','walllamp'].includes(piece?.kind??''))continue;
+        // Working units are centimetres. The relative flux is scaled for the scene renderer.
+        const lumens=piece?.lumens??(fixture.id==='pendant'?1055:450);
+        const kelvin=piece?.kelvin??(fixture.id==='pendant'?2700:3000);
+        const tint=kelvin<=2800?0xffc693:kelvin<=3200?0xffd7ae:0xfff0d7;
+        const lamp=new THREE.PointLight(tint,lumens*9,650,2);
+        const offset=piece?.kind==='floorlamp'?(fixture.height??145)-14:piece?.kind==='walllamp'?8:-7;
+        lamp.position.set(fixture.position.x,Math.max(32,(fixture.elevation??0)+offset),fixture.position.y);
+        studioLighting.add(lamp);
+      }
+      if(!previousStudioContext && !studio.overview) configureStudio(studio,true);
+      previousStudioContext=context;
     }
     markSceneDirty();
     renderedSignature = signature;
@@ -2403,7 +2508,7 @@
       advanceWalkingCamera(performance.now());
       if (sceneDirty || moving) {
         sceneDirty = false;
-        renderer.render(scene, camera);
+        studioFrame();
         renderer.domElement.dataset.rendered = 'true';
       }
       if (walkthroughMotion.active) requestRender();
@@ -2422,7 +2527,7 @@
       lastOrbitFrame = animId === undefined ? undefined : timestamp;
       if (sceneDirty) {
         sceneDirty = false;
-        renderer.render(scene, camera);
+        studioFrame();
         renderer.domElement.dataset.rendered = 'true';
         // The selection outline and gizmo handles follow the frame just drawn.
         editOverlay?.refresh();
@@ -2442,11 +2547,11 @@
 
   function takeScreenshot() {
     if (!renderer || !scene || !camera) return;
-    renderer.render(scene, camera);
+    studioFrame();
     renderer.domElement.dataset.rendered = 'true';
     const dataUrl = renderer.domElement.toDataURL('image/png');
     const link = document.createElement('a');
-    link.download = 'floorplan-3d.png';
+    link.download = studio ? 'Лофт 46 — '+studio.shot.name+'.png' : 'floorplan-3d.png';
     link.href = dataUrl;
     link.click();
   }
@@ -2485,6 +2590,12 @@
       if (currentFloor) rebuildScene(true);
     });
 
+    if(studio){
+      photoScene=new PhotographicView(markSceneDirty);
+      photoScene.addExterior(scene,renderer,asset('loft/concepts/forest.webp'));
+      scene.add(studioLighting);
+      configureStudio(studio,true);
+    }
     const resizeObs = new ResizeObserver(onResize);
     resizeObs.observe(container);
 
@@ -2517,6 +2628,7 @@
 
     return () => {
       viewerMounted = false;
+      photoScene?.dispose(scene);studioLighting.removeFromParent();studioLighting.clear();
       cancelAIRender();
       stopAISettings();
       stopTextures();
@@ -2555,7 +2667,7 @@
       <p role="alert" class="max-w-md rounded-lg bg-black/80 px-4 py-3 text-center text-sm text-white">{presentation ? 'Браузер не смог запустить 3D. Откройте «План и размеры» или включите аппаратное ускорение.' : $t('viewerNav.webglUnavailable')}</p>
     </div>
   {:else if presentation}
-    {#if editReady}
+    {#if editReady && (!studio || studio.overview)}
       <CameraControls walking={walkthroughMode} {section} toggleWalk={toggleWalkthroughMode}
         toggleSection={() => { section = !section; rebuildScene(true); }}
         zoom={zoomPresentation} reset={autoCenterCamera}

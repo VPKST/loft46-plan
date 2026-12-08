@@ -1,0 +1,120 @@
+import { dining, footprint } from './placements';
+import { pieceById } from './pieces';
+import type { Config, Layout, Placement } from './types';
+
+const coatHooks = ['hooks5', 'hooks-lemer'];
+const entryMirrors = ['mirror-vertical','mirror-horizontal','mirror-niche'];
+const hallLights = ['artlight','iwatt24','tdm-warm','alvar24'];
+
+
+export function arrangement(layout:Layout,choice:Config) {
+  const result = dining(layout,choice);
+  const niche = choice.niche ?? layout.niche;
+  function put(key:string, name:string, options:string[], defaultId:string, x:number,y:number,angle:number,elevation:number,role:string,choiceKey=key) {
+    const chosen=choice.changes[choiceKey];
+    const hidden = chosen === 'none' && options.includes('none');
+    const piece = pieceById[!hidden && options.includes(chosen) ? chosen : defaultId];
+    const placed:Placement={key,choiceKey,options,name,piece,x,y,angle,elevation,role,hidden};
+    result.places.push(placed);
+    return placed;
+  }
+  // Existing entrance trim is on the right as a guest walks in from the façade.
+  const mirror=put('entry-mirror','Большое зеркало',entryMirrors,'mirror-'+layout.entry,13.4,222,90,4,'wall');
+  if(mirror.piece.id==='mirror-horizontal')Object.assign(mirror,{x:107.5,y:13.6,angle:180,elevation:104});
+  if(mirror.piece.id==='mirror-niche')Object.assign(mirror,{x:855.3,y:111,angle:270,elevation:7});
+  for(const [i,x] of [74,146].entries()){
+    put('entry-hook-'+i,'Вешалки на правой стене',coatHooks,'hooks5',x,270,0,124,'wall','entry-hooks');
+  }
+  const rack=put('entry-shoes','Обувница или пенал', ['shoe-metal','shoe-closed','shoe-budget','arnika'],'shoe-metal',103,252,0,0,'entry');
+  rack.y=270-rack.piece.depth/2;
+  if(rack.piece.form==='closed')rack.pullY=-25;
+  if(rack.piece.kind==='wardrobe'){
+    Object.assign(rack,{x:180,y:31,angle:180,pullY:40});
+    put('entry-shoes-spare','Полки под крючками',['shoe-metal'],'shoe-metal',99,253,0,0,'entry');
+    if(mirror.piece.id==='mirror-horizontal')result.issues.push('Пенал закрывает край горизонтального зеркала на северной стене тамбура.');
+  }
+  put('entry-mat','Коврик у входа',['mat-grey'],'mat-grey',56,147,90,0,'mat');
+  const changing=put('entry-stool','Место для переобувания',['stool-jer','saleev'],'stool-jer',175,248,0,0,'entry');
+  changing.x=201-changing.piece.width/2;
+  if(niche==='lounge'){
+    const sofa=put('niche-sofa','Диван в нише',['sofa-rimus','sofa-hippo','sofa-mix'],'sofa-rimus',815,85,270,2,'niche');
+    sofa.x=852-sofa.piece.depth/2;
+    const arm=put('niche-chair','Кресло в нише',['lounge-chenille','lounge-sibir','arm-smart'],'lounge-chenille',708,53,180,2,'niche');
+    arm.y=15+arm.piece.depth/2;
+  } else if(niche==='buffet'){
+    const cart=put('niche-buffet','Стол для подачи',['credo110','bari'],'credo110',815,110,270,2,'niche');
+    cart.x=852-cart.piece.depth/2;
+    const level=cart.piece.height+2.2;
+    put('niche-tray','Поднос на буфете',['tray-bamboo'],'tray-bamboo',cart.x,cart.y-19,270,level,'finish');
+    put('niche-bowl','Салатник на буфете',['diwali'],'diwali',cart.x,cart.y-19,270,level+1.6,'finish');
+    for(const [i,y] of [1,13].entries()){
+      put('niche-cup-'+i,'Чашки на кофейном столе',['ami-mugs'],'ami-mugs',cart.x-14,cart.y+y,270,level,'finish');
+    }
+    put('niche-plant','Зелень на буфете',['plant-wood','pot-carol'],'pot-carol',cart.x+5,cart.y+21,0,level,'finish');
+  } else if(niche==='work'){
+    const desk=put('niche-desk','Стол ведущего',['traversi','credo110'],'traversi',801,83,270,2,'niche');
+    desk.x=852-desk.piece.depth/2;
+    const chair=put('niche-host','Стул ведущего',['white4','gemlux2','dial2','astrea2','chill4'],'white4',0,desk.y,270,2,'niche');
+    chair.x=desk.x-desk.piece.depth/2-chair.piece.depth/2-2;
+  } else {
+    const base=put('niche-plinth','Подставка для растения',['low-plant'],'low-plant',822,36,0,2,'niche');
+    put('niche-plant','Зелень в фотонише',['plant-wood','pot-carol'],'plant-wood',base.x,base.y,0,base.piece.height+2,'finish');
+  }
+  const nicheLight = put('niche-lamp','Дополнительный свет в нише',
+    ['floor-sand','maple-wall','none'], niche==='lounge'||niche==='portrait'?'floor-sand':'maple-wall', 824,181,0,2,'niche');
+  if (nicheLight.piece.kind === 'walllamp') {
+    Object.assign(nicheLight, { x:858-nicheLight.piece.depth/2, y:176, angle:270, elevation:168, role:'wall' });
+  }
+  if(mirror.piece.id==='mirror-niche'){
+    for(const obj of result.places.filter(p=>!p.hidden&&p.role==='niche')){
+      const f=footprint(obj);
+      if(f.x+f.w/2>773&&f.y+f.h/2>76&&f.y-f.h/2<146) {
+        result.issues.push('Перед ростовым зеркалом в нише стоит '+obj.name.toLowerCase()+'. Для фотографии нужен свободный подход.');
+        break;
+      }
+    }
+  }
+  const support=put('kitchen-stand','Место для СВЧ',['mw-wall-shelf','mw-stand'],'mw-wall-shelf',780,252,180,88,'kitchen');
+  const inNiche=support.piece.id==='mw-stand';
+  if(inNiche)Object.assign(support,{x:731,y:40,angle:180,elevation:2});
+  const microwave=put('kitchen-microwave','Микроволновая печь',['tesler-2035','microwave-green','microwave-white','none'],
+    'tesler-2035',support.x,support.y,inNiche?180:270,support.elevation+support.piece.height+.1,'finish');
+  support.hidden=microwave.hidden;
+  if(inNiche){
+    if(niche!=='buffet'&&!microwave.hidden)result.issues.push('Напольная консоль занимает место для гостей в нише. Выберите назначение «Кофе и сервировка».');
+    microwave.y=support.y-support.piece.depth/2+11+microwave.piece.depth/2;
+  }else{
+    // Face the open room. The rear remains short of the existing upper cabinet, and the feet stay on the shelf.
+    microwave.x=support.x+support.piece.width/2-11-microwave.piece.depth/2;
+    microwave.y=support.y-support.piece.depth/2+6+microwave.piece.width/2;
+  }
+  put('kitchen-kettle','Чайник у оливковых фасадов',['qcooker','matrena','kettle-sakura','kettle-olive'],'qcooker',811,324,180,86.2,'finish');
+  put('kitchen-plinth','Цоколь под кухонными фасадами',['kick-pine','kick-jade','kick-oak','none'],'kick-pine',803,283,90,0,'finish');
+
+  const wallMirror=put('wc-mirror','Зеркало над умывальником',['mixline','argo'],'mixline',757,560,0,127,'wall');
+  wallMirror.y=562-wallMirror.piece.depth/2;
+  put('wc-boiler','Фасад перед бойлером',['screen-boiler','screen-boiler-slat','none'],'screen-boiler',834,541,270,65,'wall');
+  put('wc-pipes','Панель труб слева от унитаза',['screen-pipes','none'],'screen-pipes',851,455.5,270,1.5,'wall');
+  put('wc-drain','Панель под раковиной',['screen-drain','none'],'screen-drain',757,526,0,4,'wall');
+
+  for(let i=0;i<2;i++){
+    const blind=put('window-'+i,'Шторы у панорамного окна',['palermo','lm-blackout','deco110','iris','none'],
+      'lm-blackout',14,0,90,0,'wall','window-treatment');
+    const cloth=blind.piece.form==='fabric';
+    const width=cloth?(choice.shaded?118.6:28):Math.min(118.6,blind.piece.width);
+    const height=cloth?260:choice.shaded?blind.piece.height:10;
+    blind.y=cloth&&!choice.shaded?(i?541:309):(i?484.6:365.4);
+    blind.elevation=(cloth?345:251)-height;
+    blind.piece={...blind.piece,width,height};
+  }
+  const lights = [[243,352],[435,344],[340,487],[551,475]];
+  for(const [i,[x,y]] of lights.entries()){
+    const top=400-80*x/659;
+    const lamp=put('light-'+(i+1),'Свет над залом '+(i+1),hallLights,layout.hallLamp??(i<2?'iwatt24':'artlight'),x,y,0,0,'wall');
+    // Reduce suspension length, retaining the fitting dimensions. Lower rim clears adult height.
+    const hang=Math.min(lamp.piece.height,top-221);
+    lamp.piece={...lamp.piece,height:hang};
+    lamp.elevation=top-hang-1;
+  }
+  return result;
+}

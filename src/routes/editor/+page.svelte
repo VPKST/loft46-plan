@@ -156,6 +156,21 @@
         }
       }
 
+      if (url.searchParams.has('layout')) {
+        const [{ readSelection, makeConcept,baseRoom },{ layouts },{ arrangement },{ validSelection },{ shellGeometry }] = await Promise.all([
+          import('$lib/loft/concepts/project'), import('$lib/loft/concepts/layouts'), import('$lib/loft/concepts/zones'),
+          import('$lib/loft/concepts/selection'),import('$lib/loft/concepts/clearance')
+        ]);
+        const raw=readSelection(url.searchParams), layout=layouts.find(l=>l.id===raw.layout)!;
+        const choice=validSelection(layout,raw,shellGeometry((await baseRoom()).floors[0])).choice;
+        const project=await makeConcept(layout,choice,arrangement(layout,choice).places);
+        const draft=await localStore.load(project.id);
+        loadProject(draft??project);
+        if(draft)markClean();else await autoSave();
+        replaceState(resolve(`/editor?id=${encodeURIComponent(project.id)}`),page.state);
+        ready=true;return;
+      }
+
       if (url.searchParams.get('loft') === '1') {
         const published = await publishedLoft();
         const draft = await localStore.load(published.id);
