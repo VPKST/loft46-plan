@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
+  import { asset, resolve } from '$app/paths';
   import { products, photoURL, type PhotoFit } from './photoAlbum';
   import { storageChoices } from './wallStorage';
   let {selected,photographs,choose,openModel}:{
@@ -35,7 +35,7 @@
 </script>
 
 <main class="album" lang="ru">
-  <header><span class="brand">Лофт 46</span><span class="crumb">Студия расстановок</span><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></header>
+  <header><span class="brand">Лофт 46</span><span class="crumb">Студия расстановок</span><nav aria-label="Разделы лофта"><a href={asset('products/index.html')} data-sveltekit-reload>Фото товаров</a><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></nav></header>
   <div class="workspace">
     <section class="visual" aria-label="Фотопримерки">
       <div class="toolbar">
@@ -70,6 +70,7 @@
   </div>
 </main>
 <style>
+  header nav{margin-left:auto;display:flex;align-items:center;gap:clamp(10px,2vw,24px)}
   .paired{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 17px}.paired button{font-size:13px}.paired button[aria-pressed=true]{background:#e2eadb;border-color:#637b65}.extra a{color:inherit;font-size:13px}
 
   .album{--ink:#283c30;--muted:#5e6b60;--line:#cfd6cb;--paper:#f8f8f3;min-height:100dvh;background:var(--paper);color:var(--ink);font:15px/1.48 system-ui,-apple-system,Arial,sans-serif;color-scheme:light}

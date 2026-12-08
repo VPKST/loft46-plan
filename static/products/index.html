@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f8f7f1">
+  <title>Товары для лофта · фотографии</title>
+  <style>
+    :root{color-scheme:light;--ink:#24382e;--muted:#52645a;--line:#cbd2c7;--paper:#f8f7f1;--pine:#2c4735}
+    *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.45 system-ui,-apple-system,Arial,sans-serif}
+    a{color:inherit;text-underline-offset:.2em}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}
+    :focus-visible{outline:3px solid #a55135;outline-offset:3px}
+    .wrap{width:min(1360px,100%);margin:auto;padding-inline:clamp(16px,4vw,48px)}
+    header{border-bottom:1px solid var(--line);background:#fffef9}.top{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{font:600 25px/1 Georgia,serif;letter-spacing:-.7px}.top a{font-size:14px}
+    main{padding-block:clamp(23px,3vw,44px) 48px}h1{font:normal clamp(35px,5vw,62px)/1.04 Georgia,serif;letter-spacing:-.045em;margin:0 0 10px}
+    .intro{color:var(--muted);max-width:65ch;margin:0 0 23px}
+    .filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;border-block:1px solid var(--line);padding-block:13px}
+    .field{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;font-size:12px;color:var(--muted)}input,select{background:#fffefa;border:1px solid #acb8ad;border-radius:6px;min-height:41px;font-size:15px;padding:7px 10px}
+    .field input,.field select{min-width:0;width:100%}.search{flex:1 1 270px}.region,.store{flex:0 1 210px}.fit{display:flex;align-items:center;gap:6px;min-height:41px;font-size:14px;cursor:pointer}.fit input{min-height:auto;width:17px;height:17px;accent-color:var(--pine)}
+    .summary{font-size:13px;color:var(--muted);margin:14px 0 16px}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px;align-items:stretch}
+    .card{background:#fffefa;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+    .media{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:4/3;background:white;border:0;border-bottom:1px solid #e6e8df;color:var(--muted);text-decoration:none;padding:0}
+    .media img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;position:absolute;inset:0}.media:has(img:only-child){cursor:zoom-in}
+    .no-preview{text-align:center;padding:14px;max-width:24ch;font-size:14px;color:#516455}
+    .body{padding:12px 14px 14px;display:flex;flex-direction:column;flex:1;align-items:start}.vendor{font-size:12px;color:var(--muted);margin:0 0 3px}
+    h2{font-size:17px;line-height:1.26;font-weight:625;margin:0 0 6px;overflow-wrap:anywhere}.size,.sample,.units{font-size:13px;color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}.units{font-variant-numeric:tabular-nums}
+    .links{margin-top:auto;display:flex;flex-wrap:wrap;gap:7px 14px;padding-top:4px;align-items:center}.links a,.links button{font-size:13px;font-weight:560}
+    .textbtn{border:none;background:none;text-decoration:underline;text-underline-offset:.2em;padding:0;text-align:left}.empty{padding:30px 0;color:var(--muted)}
+    dialog{border:1px solid var(--line);border-radius:10px;width:min(760px,94vw);max-height:92dvh;background:#fffefa;color:inherit;padding:0;overflow:auto}
+    dialog::backdrop{background:#11281cd4}.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px;border-bottom:1px solid var(--line)}
+    .dialog-head h2{margin:0}.close{background:white;border:1px solid var(--line);border-radius:6px;padding:6px 12px}
+    .large{display:block;width:100%;height:min(53dvh,520px);object-fit:contain;background:white}.dlgbody{padding:14px 17px 18px}
+    .dlgbody p{margin:0 0 10px}.more{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.more button{background:white;border:1px solid var(--line);border-radius:5px;padding:6px 9px}.more button[aria-pressed=true]{background:var(--pine);color:white}
+    .rooms{display:flex;flex-wrap:wrap;gap:8px}.rooms a{font-size:13px;background:#eef2e8;border:1px solid var(--line);padding:6px 9px;border-radius:5px}
+    .room-ref{margin:8px 0 15px}.room-ref figcaption{font-size:13px;color:var(--muted);margin:7px 0}.room-ref img{width:100%;height:min(40dvh,350px);object-fit:contain;background:#f5f4ed;display:block}
+    @media(max-width:1020px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px}.body{padding:9px}.brand{font-size:22px}.top{min-height:50px}
+      h2{font-size:15px}.filters{display:grid;grid-template-columns:1fr 1fr;gap:7px}.search,.fit{grid-column:1/-1}.field input,.field select{width:100%;min-width:0}.fit{min-height:30px}.size,.vendor,.units{font-size:12px}.intro{margin-bottom:14px}.links{gap:7px}.links a{min-height:26px}}
+    @media(max-width:335px){.grid{grid-template-columns:1fr}}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<header><div class="top wrap"><span class="brand">Лофт 46</span><a id="album" href="../concepts/">Примерки в лофте ↗</a></div></header>
+<main class="wrap">
+  <h1 id="title">Товары для лофта</h1>
+  <p class="intro" id="intro">Фотографии продавцов, размеры и примерки на снимках помещения.</p>
+  <form class="filters" role="search" onsubmit="return false">
+    <label class="field search">Поиск<input id="search" type="search" placeholder="Например, пенал, чайник или артикул"></label>
+    <label class="field region"><span id="zone-label">Зона</span><select id="zone" aria-labelledby="zone-label"><option value="">Все зоны</option></select></label>
+    <label class="field store"><span id="shop-label">Магазин</span><select id="shop" aria-labelledby="shop-label"><option value="">Все магазины</option></select></label>
+    <label class="fit"><input id="fitted" type="checkbox"> С примеркой в лофте</label>
+  </form>
+  <p id="count" class="summary" role="status">Загружаем фотографии…</p>
+  <section id="grid" class="grid" aria-label="Товары"></section>
+  <p id="empty" class="empty" hidden>По этому запросу товаров нет. <button class="textbtn" id="reset">Сбросить фильтры</button></p>
+</main>
+<dialog id="detail" aria-labelledby="dialogtitle"><div class="dialog-head"><h2 id="dialogtitle"></h2><button class="close" id="close">Закрыть</button></div><div id="detail-content"></div></dialog>
+<script id="embedded" type="application/json"></script>
+<script>
+  'use strict';
+
+  const byId = id => document.getElementById(id);
+  const fields = {
+    query: byId('search'),
+    zone: byId('zone'),
+    shop: byId('shop'),
+    fitted: byId('fitted')
+  };
+  const dialog = byId('detail');
+  let catalog;
+
+  function element(tag, className = '', text = '') {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function link(url, label, className) {
+    const node = element('a', className, label);
+    node.href = url;
+    return node;
+  }
+
+  function button(label, action, className = 'textbtn') {
+    const node = element('button', className, label);
+    node.type = 'button';
+    node.addEventListener('click', action);
+    return node;
+  }
+
+  function normalize(value) {
+    return (value || '').toLocaleLowerCase('ru').replace(/ё/g, 'е').trim();
+  }
+
+  function seller(product) {
+    return link(product.url, 'Карточка магазина ↗');
+  }
+
+  function roomFit(frame) {
+    return catalog.studio + '?photo=' + encodeURIComponent(frame);
+  }
+
+  function imageFor(picture, alt, className, unavailable, lazy = false) {
+    const img = element('img', className);
+    img.alt = alt;
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    if (lazy) img.loading = 'lazy';
+    let original = !picture.preview;
+    img.onerror = () => {
+      if (original) {
+        unavailable(img);
+      } else {
+        original = true;
+        img.src = picture.src;
+      }
+    };
+    img.src = picture.preview || picture.src;
+    return img;
+  }
+
+  function addProductPhotos(product, container) {
+    if (!product.pics.length) return;
+    const frame = element('div');
+    const controls = element('div', 'more');
+    const credit = product.credit || 'Фото из карточки товара';
+    const caption = element('p', 'sample', credit);
+
+    function select(index) {
+      const photo = product.pics[index];
+      caption.textContent = credit;
+      const image = imageFor(photo, product.name + ' · ' + photo.label, 'large', img => {
+        if (frame.firstChild !== img) return;
+        img.hidden = true;
+        caption.textContent = 'Снимок можно открыть в карточке магазина.';
+      });
+      frame.replaceChildren(image);
+      Array.from(controls.children).forEach((tab, i) => {
+        tab.setAttribute('aria-pressed', String(i === index));
+      });
+    }
+
+    if (product.pics.length > 1) {
+      product.pics.forEach((photo, index) => {
+        controls.append(button(photo.label, () => select(index), ''));
+      });
+    }
+    container.append(frame, caption);
+    if (controls.children.length) container.append(controls);
+    select(0);
+  }
+
+  function addOwnerPhoto(product, container) {
+    const room = catalog.rooms?.[product.room];
+    if (!room) return;
+    const figure = element('figure', 'room-ref');
+    const image = element('img');
+    image.loading = 'lazy';
+    image.alt = room.name;
+    image.src = room.src;
+    figure.append(element('figcaption', '', room.name + ' · исходная фотография владельца'), image);
+    container.append(figure);
+  }
+
+  function show(product, roomFirst = false) {
+    byId('dialogtitle').textContent = product.name;
+    const body = element('div', 'dlgbody');
+    if (roomFirst) addOwnerPhoto(product, body);
+    addProductPhotos(product, body);
+    if (!roomFirst) addOwnerPhoto(product, body);
+
+    if (product.finish) body.append(element('p', 'sample', product.finish));
+    if (product.size) body.append(element('p', 'size', product.size));
+    if (product.qty) body.append(element('p', 'units', 'Было добавлено, шт. или упаковок — ' + product.qty));
+    body.append(element('p', 'sample', product.shop + ' · ' + product.sku), seller(product));
+    if (product.sourcePage && product.sourcePage !== product.url) {
+      body.append(document.createTextNode(' · '), link(product.sourcePage, 'Источник снимка ↗'));
+    }
+    if (product.fits.length) {
+      const links = element('div', 'rooms');
+      for (const id of product.fits) links.append(link(roomFit(id), catalog.frames[id]));
+      body.append(element('hr'), element('p', 'sample', 'Примерки на фото лофта'), links);
+    }
+    byId('detail-content').replaceChildren(body);
+    dialog.showModal();
+    byId('close').focus();
+    dialog.scrollTop = 0;
+  }
+
+  function card(product) {
+    const article = element('article', 'card');
+    article.dataset.product = product.id;
+    function storePhoto() {
+      const action = link(product.url, '', 'media');
+      action.append(element('span', 'no-preview', product.unavailable || 'Посмотреть фото у продавца ↗'));
+      return action;
+    }
+    if (product.pics.length) {
+      const action = button('', () => show(product), 'media');
+      action.setAttribute('aria-label', 'Увеличить фото — ' + product.name);
+      action.append(imageFor(product.pics[0], product.name, '', () => action.replaceWith(storePhoto()), true));
+      article.append(action);
+    } else {
+      article.append(storePhoto());
+    }
+    const body = element('div', 'body');
+    body.append(element('p', 'vendor', product.shop + ' · ' + product.category), element('h2', '', product.name));
+    if (product.finish) body.append(element('p', 'sample', product.finish));
+    if (product.size) body.append(element('p', 'size', product.size));
+    if (product.qty) body.append(element('p', 'units', 'Добавлено — ' + product.qty + ' шт. / уп.'));
+    const links = element('div', 'links');
+    links.append(seller(product));
+    if (product.fits.length) links.append(link(roomFit(product.fits[0]), 'На фото лофта'));
+    if (catalog.rooms?.[product.room]) links.append(button('Ваше фото зоны', () => show(product, true)));
+    if (product.pics.length > 1) links.append(button('Все фото товара', () => show(product)));
+    body.append(links);
+    article.append(body);
+    return article;
+  }
+
+  function filter(updateUrl = true) {
+    const words = normalize(fields.query.value).split(/\s+/).filter(Boolean);
+    const results = catalog.products.filter(product =>
+      (!fields.zone.value || product.zone === fields.zone.value) &&
+      (!fields.shop.value || product.shop === fields.shop.value) &&
+      (!fields.fitted.checked || product.fits.length) &&
+      words.every(word => product.search.includes(word))
+    );
+    byId('grid').replaceChildren(...results.map(card));
+    byId('count').textContent = 'Показано ' + results.length + ' из ' + catalog.products.length;
+    byId('empty').hidden = results.length > 0;
+    if (updateUrl) {
+      const url = new URL(location.href);
+      url.search = '';
+      if (fields.zone.value) url.searchParams.set('zone', fields.zone.value);
+      if (fields.shop.value) url.searchParams.set('shop', fields.shop.value);
+      if (fields.fitted.checked) url.searchParams.set('fit', '1');
+      if (fields.query.value) url.searchParams.set('q', fields.query.value);
+      // Offline file URLs cannot be rewritten in every browser.
+      if (location.protocol !== 'file:') history.replaceState(null, '', url);
+    }
+  }
+
+  function restore() {
+    const params = new URLSearchParams(location.search);
+    fields.query.value = params.get('q') || '';
+    fields.zone.value = params.get('zone') || '';
+    fields.shop.value = params.get('shop') || '';
+    fields.fitted.checked = params.get('fit') === '1';
+    filter(false);
+  }
+
+  async function load() {
+    const embedded = byId('embedded').textContent.trim();
+    if (embedded) {
+      catalog = JSON.parse(embedded);
+    } else {
+      const response = await fetch('./catalog.json');
+      if (!response.ok) throw new Error('Catalog unavailable');
+      catalog = await response.json();
+    }
+    for (const p of catalog.products) {
+      p.search = normalize([p.name, p.zone, p.category, p.shop, p.sku, p.size, p.finish].join(' '));
+    }
+    for (const key of ['zone', 'shop']) {
+      const values = Array.from(new Set(catalog.products.map(p => p[key])));
+      for (const value of values.sort((a, b) => a.localeCompare(b, 'ru'))) {
+        fields[key].add(new Option(value, value));
+      }
+    }
+    if (catalog.title) {
+      byId('title').textContent = catalog.title;
+      document.title = catalog.title + ' · Лофт 46';
+    }
+    if (catalog.intro) byId('intro').textContent = catalog.intro;
+    byId('album').href = catalog.studio;
+
+    restore();
+    for (const field of Object.values(fields)) {
+      field.addEventListener(field === fields.query ? 'input' : 'change', () => filter());
+    }
+    byId('reset').addEventListener('click', () => {
+      document.querySelector('.filters').reset();
+      filter();
+    });
+    window.addEventListener('popstate', restore);
+  }
+
+  byId('close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => byId('detail-content').replaceChildren());
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) {
+      dialog.close();
+    }
+  });
+  load().catch(() => {
+    byId('count').textContent = 'Не удалось загрузить каталог. Обновите страницу.';
+  });
+</script>
+</body>
+</html>

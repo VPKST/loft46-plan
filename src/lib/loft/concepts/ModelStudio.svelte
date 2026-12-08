@@ -175,7 +175,7 @@
 </script>
 <svelte:head><title>Студия расстановок — Лофт 46</title><meta name="description" content="Сравните расстановки лесного лофта, примерьте мебель на фотографии и в редактируемой трёхмерной модели."/></svelte:head>
 <main lang="ru" class="studio">
-<header><div class="wordmark"><span class="emblem" aria-hidden="true">⌂</span><strong>Лофт 46</strong><span> / </span>Студия расстановок</div><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></header>
+<header><div class="wordmark"><span class="emblem" aria-hidden="true">⌂</span><strong>Лофт 46</strong><span> / </span>Студия расстановок</div><nav aria-label="Разделы лофта"><a href={asset('products/index.html')} data-sveltekit-reload>Фото товаров</a><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></nav></header>
 <div class="body">
  <section class="visual" aria-label="Примерка мебели">
   <div class="viewbar"><div class="modes" aria-label="Вид"><button class:on={c.mode==='photo'} aria-pressed={c.mode==='photo'} onclick={()=>switchMode('photo')}>Фото</button><button class:on={c.mode==='3d'} aria-pressed={c.mode==='3d'} onclick={()=>switchMode('3d')}>3D</button><button class:on={c.mode==='plan'} aria-pressed={c.mode==='plan'} onclick={()=>switchMode('plan')}>План</button></div><div class="lighttools"><button class="shade-control" aria-pressed={Boolean(c.shaded)} onclick={()=>update({shaded:!c.shaded})}>{c.shaded?'Открыть шторы':'Закрыть шторы'}</button><div class="day"><button class:on={!c.evening} aria-pressed={!c.evening} onclick={()=>update({evening:false})}>День</button><button class:on={c.evening} aria-pressed={c.evening} onclick={()=>update({evening:true})}>Вечер</button></div></div></div>
@@ -248,6 +248,7 @@
  </aside>
 </div></main>
 <style>
+header nav{display:flex;gap:clamp(10px,2vw,24px);align-items:center}
  .storage-gap{margin:4px 0 12px;color:#4f6053;font-size:13px;line-height:1.4}
 .finish-toggles{display:grid;gap:6px;margin:.6rem 0}.finish-toggles label{display:flex;align-items:center;gap:7px;line-height:1.35}.finish-toggles input{flex:none}
 
