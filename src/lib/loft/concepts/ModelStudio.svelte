@@ -40,6 +40,8 @@
   const description=$derived(roomDescription(layout,c,result.places));
   let rail=$state<HTMLElement>();
   function itemImage(id:string) {
+    const washroomImages:Record<string,string>={'capsule-4060':'ref-capsule','prostor-50':'ref-prostor','leron-30':'ref-leron','beech-39':'ref-shelf','boiler-shutters':'a-boiler','boiler-perf':'b-boiler','drain-short':'drain-open','drain-plinth':'b-basin','pipes-milk':'a-toilet','pipes-peach':'b-toilet','bath-sand':'ref-tech','bath-gunnar':'ref-gunnar'};
+    if(washroomImages[id])return asset(('products/washroom-photos/'+washroomImages[id]+'.webp') as 'products/catalog.json');
     return asset(('loft/concepts/items/'+id+'.webp') as 'loft/concepts/items/credo110.webp');
   }
   function painted(value:string){frame=value;}
@@ -175,7 +177,7 @@
 </script>
 <svelte:head><title>Студия расстановок — Лофт 46</title><meta name="description" content="Сравните расстановки лесного лофта, примерьте мебель на фотографии и в редактируемой трёхмерной модели."/></svelte:head>
 <main lang="ru" class="studio">
-<header><div class="wordmark"><span class="emblem" aria-hidden="true">⌂</span><strong>Лофт 46</strong><span class="studio-name"> / Студия расстановок</span></div><nav aria-label="Разделы лофта"><a href={asset('products/entrance.html')} data-sveltekit-reload>Тамбур зимой</a><a href={asset('products/room.html')} data-sveltekit-reload>Варианты на фото</a><a href={asset('products/index.html')} data-sveltekit-reload>Фото товаров</a><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></nav></header>
+<header><div class="wordmark"><span class="emblem" aria-hidden="true">⌂</span><strong>Лофт 46</strong><span class="studio-name"> / Студия расстановок</span></div><nav aria-label="Разделы лофта"><a href={asset('products/washroom.html')} data-sveltekit-reload>Санузел</a><a href={asset('products/entrance.html')} data-sveltekit-reload>Тамбур зимой</a><a href={asset('products/room.html')} data-sveltekit-reload>Варианты на фото</a><a href={asset('products/index.html')} data-sveltekit-reload>Фото товаров</a><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></nav></header>
 <div class="body">
  <section class="visual" aria-label="Примерка мебели">
   <div class="viewbar"><div class="modes" aria-label="Вид"><button class:on={c.mode==='photo'} aria-pressed={c.mode==='photo'} onclick={()=>switchMode('photo')}>Фото</button><button class:on={c.mode==='3d'} aria-pressed={c.mode==='3d'} onclick={()=>switchMode('3d')}>3D</button><button class:on={c.mode==='plan'} aria-pressed={c.mode==='plan'} onclick={()=>switchMode('plan')}>План</button></div><div class="lighttools"><button class="shade-control" aria-pressed={Boolean(c.shaded)} onclick={()=>update({shaded:!c.shaded})}>{c.shaded?'Открыть шторы':'Закрыть шторы'}</button><div class="day"><button class:on={!c.evening} aria-pressed={!c.evening} onclick={()=>update({evening:false})}>День</button><button class:on={c.evening} aria-pressed={c.evening} onclick={()=>update({evening:true})}>Вечер</button></div></div></div>

@@ -13,6 +13,8 @@ import { changingGuests, clashes, measureRoute, shellGeometry, storageApproach }
 import { fitIssue, validSelection } from '$lib/loft/concepts/selection';
 import type { Config, Layout } from '$lib/loft/concepts/types';
 import type { Project } from '$lib/models/types';
+import { StudioMirrors } from '$lib/loft/concepts/studioLighting';
+import type { Mesh } from 'three';
 
 const room:Project=JSON.parse(readFileSync('static/loft/loft46.openplan.json','utf8'));
 const shell=shellGeometry(room.floors[0]);
@@ -302,4 +304,21 @@ describe('the furnished loft',()=>{
     expect(result.choice.changes).toEqual({'kitchen-kettle':'qcooker'});
     expect(result.notice).toMatch(/зеркал/);
   });
+});
+
+
+it('clips the reflected room to the capsule glass and keeps right-hand storage separate',()=>{
+  const changes={'wc-mirror':'capsule-4060','wc-side':'leron-30','wc-boiler':'boiler-shutters','wc-drain':'drain-short'};
+  const places=arrangement(layouts[0],setup(layouts[0],{changes})).places;
+  const mirror=places.find(p=>p.key==='wc-mirror')!,side=places.find(p=>p.key==='wc-side')!;
+  expect(side.x+side.piece.width/2).toBeLessThan(mirror.x-mirror.piece.width/2);
+  const surface=new StudioMirrors();
+  try{
+    surface.rebuild([{...room.floors[0].furniture[0],id:'option-wc-mirror',customModelId:'lc-capsule-4060',width:40,height:60,depth:1.6}]);
+    const positions=(surface.group.children[0] as Mesh).geometry.getAttribute('position');
+    for(let i=0;i<positions.count;i++){
+      const capY=Math.max(0,Math.abs(positions.getY(i))-10);
+      expect(Math.hypot(positions.getX(i),capY)).toBeLessThanOrEqual(19.501);
+    }
+  }finally{surface.dispose();}
 });

@@ -35,3 +35,4 @@ vite.config.ts.timestamp-*
 /static/products/photos/
 /static/products/room-fits/
 /static/products/entrance-photos/
+/static/products/washroom-photos/

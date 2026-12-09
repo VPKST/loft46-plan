@@ -11,7 +11,7 @@ import { embedFinishes, finishFor } from './loft-materials.mjs';
 import { servingBoard, waterJug, napkinHolder } from './loft-serving-models.mjs';
 import { crownMural, hallFinish } from './loft-hall-finishes.mjs';
 import { loungeModel } from './loft-lounge-models.mjs';
-import { bathVanity, vanityFeed, warmTileModel } from './loft-washroom-models.mjs';
+import { bathVanity, vanityFeed, warmTileModel, washroomPiece } from './loft-washroom-models.mjs';
 
 globalThis.FileReader ??= class {readAsArrayBuffer(blob){blob.arrayBuffer().then(buffer=>{this.result=buffer;this.onloadend?.();});}};
 const out='static/loft/concepts/models';await mkdir(out,{recursive:true});
@@ -494,7 +494,8 @@ for(const p of pieces) {
     }
   }
 
-  if(form==='serving-board')servingBoard(p,{add});
+  if(form?.startsWith('bath-'))washroomPiece(p,{add,box,post});
+  else if(form==='serving-board')servingBoard(p,{add});
   else if(kind==='napkins')napkinHolder(p,{add,box});
   else if(kind==='pitcher'){
     waterJug(p,{add,lathe,disc});

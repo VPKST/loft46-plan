@@ -95,3 +95,30 @@ test('winter vestibule photos and seller previews are bundled with the published
   await expect.poll(() => firstProduct.locator('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(firstProduct.getByRole('link', { name: 'Карточка товара' })).toHaveAttribute('href', /market\.yandex\.ru\/card\//);
 });
+
+test('washroom fittings and the entry trim open directly with local photos', async ({page,request}) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.abort());
+  await page.goto('/products/index.html');
+  await page.getByRole('link',{name:'Санузел',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Санузел лофта'})).toBeVisible();
+  for(const id of ['basin','toilet','boiler','service']){
+    const pair=page.locator('#'+id+' figure img');
+    await expect(pair).toHaveCount(2);
+    for(const frame of await pair.all()){
+      await frame.scrollIntoViewIfNeeded();
+      await expect.poll(()=>frame.evaluate(img=>(img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    }
+  }
+  for(const id of ['capsule','leron','prostor','shelf','shutter','metal','tech','gunnar']){
+    const card=page.locator('#item-'+id);
+    await expect(card.getByRole('link',{name:'Карточка товара ↗'})).toHaveAttribute('href',/^https:/);
+    const src=await card.locator('img').getAttribute('src');
+    expect((await request.get('/products/'+src)).ok()).toBe(true);
+  }
+  const link=page.locator('#basin figure').last().getByRole('link',{name:/в 3D/});
+  await expect(link).toHaveAttribute('href',/p.wc-mirror=prostor-50/);
+  await page.getByRole('link',{name:'← Тамбур и отделка двери'}).click();
+  await expect(page).toHaveURL(/entrance\.html#trim$/);
+  await expect(page.locator('#trim').getByRole('heading',{name:'Наличник Брус-Ок'})).toBeVisible();
+  await expect.poll(()=>page.locator('#trim figure img').evaluate(img=>(img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+});

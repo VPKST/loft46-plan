@@ -111,10 +111,20 @@ export function arrangement(layout:Layout,choice:Config) {
   put('kitchen-kettle','Чайник у оливковых фасадов',['qcooker','matrena','kettle-sakura','kettle-olive'],'qcooker',813,320,180,kitchenCounter.top,'finish');
   put('kitchen-plinth','Цоколь под кухонными фасадами',['kick-pine','kick-jade','kick-oak','none'],'kick-pine',803,283,90,0,'finish');
 
-  put('wc-boiler','Фасад перед бойлером',['screen-boiler','screen-boiler-slat','none'],'screen-boiler',834,541,270,65,'wall');
-  put('wc-pipes','Панель труб слева от унитаза',['screen-pipes','none'],'screen-pipes',851,455.5,270,1.5,'wall');
-  put('wc-drain','Панель под раковиной',['screen-drain','none'],'screen-drain',washbasin.x,535,0,4,'wall');
+  const boiler=put('wc-boiler','Фасад перед бойлером',['screen-boiler','screen-boiler-slat','boiler-shutters','boiler-perf','none'],'screen-boiler',834,541,270,65,'wall');
+  if(['boiler-shutters','boiler-perf'].includes(boiler.piece.id))Object.assign(boiler,{x:828.7,y:540.3,angle:0,elevation:126});
+  put('wc-pipes','Панель труб слева от унитаза',['screen-pipes','pipes-milk','pipes-peach','none'],'screen-pipes',851,455.5,270,1.5,'wall');
+  const drain=put('wc-drain','Панель под раковиной',['screen-drain','drain-short','drain-plinth','none'],'screen-drain',washbasin.x,535,0,4,'wall');
+  if(drain.piece.id==='drain-short')Object.assign(drain,{x:washbasin.x+13.8,y:551,elevation:.3});
+  if(drain.piece.id==='drain-plinth')Object.assign(drain,{y:543,elevation:.3});
   put('wc-supply','Подводки сбоку от умывальника',['screen-supply','none'],'screen-supply',sinkFeed.x,559.8,0,sinkFeed.elevation-1,'wall');
+  const wallY=563;
+  const glass=put('wc-mirror','Над умывальником',['capsule-4060','prostor-50','none'],'none',washbasin.x,wallY,0,114,'wall');
+  glass.y=wallY-glass.piece.depth/2;
+  const side=put('wc-side','Хранение справа от умывальника',['leron-30','beech-39','none'],'none',694,wallY,0,85,'wall');
+  side.y=wallY-side.piece.depth/2;
+  if(side.piece.id==='beech-39')side.elevation=118;
+  put('wc-floor','Плитка на полу санузла',['bath-sand','bath-gunnar','none'],'none',762,495.3,0,.2,'finish');
 
   // The approximate ceiling slopes from 400 cm by the glass to 320 cm toward the kitchen.
   const trackX=20;

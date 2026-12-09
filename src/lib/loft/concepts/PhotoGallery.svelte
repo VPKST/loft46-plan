@@ -35,7 +35,7 @@
 </script>
 
 <main class="album" lang="ru">
-  <header><span class="brand">Лофт 46</span><span class="crumb">Студия расстановок</span><nav aria-label="Разделы лофта"><a href={asset('products/entrance.html')} data-sveltekit-reload>Тамбур зимой</a><a href={asset('products/room.html')} data-sveltekit-reload>Варианты на фото</a><a href={asset('products/index.html')} data-sveltekit-reload>Фото товаров</a><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></nav></header>
+  <header><span class="brand">Лофт 46</span><span class="crumb">Студия расстановок</span><nav aria-label="Разделы лофта"><a href={asset('products/washroom.html')} data-sveltekit-reload>Санузел</a><a href={asset('products/entrance.html')} data-sveltekit-reload>Тамбур зимой</a><a href={asset('products/room.html')} data-sveltekit-reload>Варианты на фото</a><a href={asset('products/index.html')} data-sveltekit-reload>Фото товаров</a><a href={resolve('/view')} data-sveltekit-reload>Исходное помещение ↗</a></nav></header>
   <div class="workspace">
     <section class="visual" aria-label="Фотопримерки">
       <div class="toolbar">

@@ -50,6 +50,21 @@ export class StudioEnvironment {
   }
 }
 
+function roundedGlass(width:number,height:number,radius:number) {
+  const x=width/2,y=height/2,r=Math.min(radius,x,y);
+  const face=new THREE.Shape();
+  face.moveTo(-x+r,-y);
+  face.lineTo(x-r,-y);
+  face.absarc(x-r,-y+r,r,-Math.PI/2,0,false);
+  face.lineTo(x,y-r);
+  face.absarc(x-r,y-r,r,0,Math.PI/2,false);
+  face.lineTo(-x+r,y);
+  face.absarc(-x+r,y-r,r,Math.PI/2,Math.PI,false);
+  face.lineTo(-x,-y+r);
+  face.absarc(-x+r,-y+r,r,Math.PI,1.5*Math.PI,false);
+  return new THREE.ShapeGeometry(face,20);
+}
+
 interface MirrorSurface {mesh:Reflector;zone:'bath'|'entry';reflect:(r:THREE.WebGLRenderer,s:THREE.Scene,c:THREE.Camera)=>void}
 
 /** Capture the furnished room before replacing its surfaces with photographic depth masks. */
@@ -64,8 +79,11 @@ export class StudioMirrors{
     const depthOffsets = furnitureDepthOffsets(items);
     for(const [index,item] of items.entries()){
       if(!['option-wc-mirror','option-entry-mirror'].includes(item.id)||!item.width||!item.depth||!item.height)continue;
-      const round=item.customModelId==='lc-mixline',cabinet=item.customModelId==='lc-argo';
-      const geometry=round?new THREE.CircleGeometry(item.width/2-.65,64):
+      const round=item.customModelId==='lc-mixline',capsule=item.customModelId==='lc-capsule-4060';
+      const shallowCabinet=item.customModelId==='lc-prostor-50',cabinet=shallowCabinet||item.customModelId==='lc-argo';
+      const geometry=capsule?roundedGlass(item.width-1,item.height-1,item.width/2):
+        shallowCabinet?roundedGlass(item.width-1,item.height-1,1.7):
+        round?new THREE.CircleGeometry(item.width/2-.65,64):
         new THREE.PlaneGeometry(item.width-(cabinet?1.45:2.6),item.height-(cabinet?1.3:2.6));
       const mesh=new Reflector(geometry,{color:0xb8c0bb,textureWidth:448,textureHeight:448,clipBias:.001,multisample:0});
       // The glass and its frame must use the same depth bias as the exported furniture.

@@ -77,6 +77,11 @@ const bundles = [
     hash: '6fb733c64fdf8d123f84b097a95fc8fb4f28fa0813e0ef9b2737cae2659b63b1',
     variable: 'LOFT_ENTRANCE_PHOTOS_ARCHIVE', allowed: /^entrance-photos\/[a-z0-9-]+\.webp$/,
   },
+  {
+    name: 'washroom-photos.json.gz', release: 'loft46-studio-v2.13',
+    hash: '7c15433b45886c5c868fe7498376cb15dc90cf97593adaccbf83435f707f4086',
+    variable: 'LOFT_WASHROOM_PHOTOS_ARCHIVE', allowed: /^washroom-photos\/[a-z0-9-]+\.webp$/,
+  },
 ];
 
 for (const bundle of bundles) {

@@ -35,6 +35,7 @@ export async function makeConcept(layout:Layout,c:Config,places:Placement[]){
   const unique=new Set(visible.map(p=>'lc-'+p.piece.id));
   const fixedModels:Record<string,string>={'olive-sink':'existing-kitchen','upper-cupboard':'existing-upper','fridge':'existing-tall','kitchen-backsplash':'existing-splash',
     'bath-vanity':'existing-vanity','wc-west':'existing-clay-end','wc-east':'existing-clay-end','wc-south':'existing-clay-side','wc-door-lining':'existing-clay-door'};
+  if(visible.some(p=>p.piece.id==='drain-short'||p.piece.id==='drain-plinth'))fixedModels['bath-vanity']='existing-vanity-photo';
   fixedModels['niche-floor']='niche-vinyl';
   fixedModels['tree-mural']='hall-crowns';
   const fittings:[string,number,number,number,number][]=[
