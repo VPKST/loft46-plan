@@ -76,3 +76,22 @@ test('the direct vestibule view opens the empty room before furnishing', async (
   await expect(dialog.locator('img.scene')).toHaveAttribute('src',/room-fits\/full\/entry-base\.webp$/);
   await expect(dialog.locator('.items a')).toHaveCount(0);
 });
+
+test('winter vestibule photos and seller previews are bundled with the published page', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.abort());
+  await page.goto('/products/index.html');
+  await page.getByRole('link', { name: 'Тамбур зимой' }).click();
+  await expect(page.getByRole('heading', { name: 'Тамбур зимой' })).toBeVisible();
+  for (const angle of ['seat', 'street', 'hall']) {
+    const views = page.locator('#' + angle + ' img.fit');
+    await expect(views).toHaveCount(2);
+    for (const view of await views.all()) {
+      await view.scrollIntoViewIfNeeded();
+      await expect.poll(() => view.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    }
+  }
+  const firstProduct = page.locator('#goods .item').first();
+  await firstProduct.scrollIntoViewIfNeeded();
+  await expect.poll(() => firstProduct.locator('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(firstProduct.getByRole('link', { name: 'Карточка товара' })).toHaveAttribute('href', /market\.yandex\.ru\/card\//);
+});

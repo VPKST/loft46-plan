@@ -40,7 +40,8 @@ async function download(bundle) {
 
 async function install(bundle) {
   const data = JSON.parse(gunzipSync(await download(bundle)).toString('utf8'));
-  const all = new Set(bundle.files);
+  const all = new Set(bundle.files ?? Object.keys(data));
+  if (!all.size) throw new Error('Empty photo bundle ' + bundle.name);
   for (const file of all) {
     if (!bundle.allowed.test(file) || !data[file]) throw new Error('Missing photograph ' + file);
     const target = join(destination, file);
@@ -71,13 +72,18 @@ const bundles = [
     variable: 'LOFT_ROOM_PHOTOS_ARCHIVE', allowed: /^room-fits\/(full|thumbs)\/[a-z0-9-]+\.webp$/,
     files: newFrames.flatMap(frame => [frame.image, frame.thumb]),
   },
+  {
+    name: 'entrance-photos.json.gz', release: 'loft46-studio-v2.12',
+    hash: '6fb733c64fdf8d123f84b097a95fc8fb4f28fa0813e0ef9b2737cae2659b63b1',
+    variable: 'LOFT_ENTRANCE_PHOTOS_ARCHIVE', allowed: /^entrance-photos\/[a-z0-9-]+\.webp$/,
+  },
 ];
 
 for (const bundle of bundles) {
   try {
     await install(bundle);
   } catch (error) {
-    if (process.env.CI || process.env[bundle.variable] || bundle.name === 'room-fits.json.gz') throw error;
+    if (process.env.CI || process.env[bundle.variable] || bundle.name !== 'product-photos.json.gz') throw error;
     // The catalog retains original seller URLs for a fresh offline source checkout.
     console.warn('Product previews will use seller URLs. ' + error.message);
   }
